@@ -45,10 +45,10 @@ Two sample datasets are bundled to demonstrate single/episodic releases, time-zo
 | `LICENSE` | MIT License |
 | `.gitignore` | OS and editor ignore rules |
 
-## License
-
-Released under the [MIT License](LICENSE). Copyright © 2026 CandiFantasia.
-
 ## Thanks To
 
 The .html file was conceived and designed by Fantasia Skadi Candy, created by Claude Opus 5.5, and organized and uploaded to GitHub by Gemini 4 Neon.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright © 2026 CandiFantasia.
