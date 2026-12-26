@@ -48,3 +48,7 @@ Two sample datasets are bundled to demonstrate single/episodic releases, time-zo
 ## License
 
 Released under the [MIT License](LICENSE). Copyright © 2026 CandiFantasia.
+
+## Thanks To
+
+The .html file was conceived and designed by Fantasia Skadi Candy, created by Claude Opus 5.5, and organized and uploaded to GitHub by Gemini 4 Neon.
