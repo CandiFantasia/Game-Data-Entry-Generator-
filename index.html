@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>游戏资料条目生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@600;700&family=Noto+Sans:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Archive-style tool page: form on the left, sticky output on the right; glossary and style guide at the bottom */
+  --paper:#f4f3ef;
+  --card:#fbfaf7;
+  --ink:#1f2630;
+  --muted:#5d6672;
+  --line:#d9d6cd;
+  --accent:#9e2b25;
+  --accent-ink:#ffffff;
+  --field:#ffffff;
+  --tip:#eef1f4;
+  --ok:#2f6b3a; --warn:#9a6200; --bad:#a32121;
+  --font-display:"Noto Serif","Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+  --font-body:"Noto Sans","Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans SC",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16191e; --card:#1d2128; --ink:#e7e4dc; --muted:#a3a9b2; --line:#343a44;
+    --accent:#d4574f; --accent-ink:#16191e; --field:#12151a; --tip:#232a33;
+    --ok:#7cc48a; --warn:#e0a84a; --bad:#ef7a72; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#16191e; --card:#1d2128; --ink:#e7e4dc; --muted:#a3a9b2; --line:#343a44;
+  --accent:#d4574f; --accent-ink:#16191e; --field:#12151a; --tip:#232a33;
+  --ok:#7cc48a; --warn:#e0a84a; --bad:#ef7a72; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6}
+header.top{padding:20px clamp(16px,3vw,32px) 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line)}
+header.top h1{font-family:var(--font-display);font-size:24px;margin:0;letter-spacing:.02em;text-wrap:balance}
+header.top p{margin:2px 0 8px;color:var(--muted);font-size:13.5px;max-width:62ch}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;align-items:center}
+.lang-switch{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.lang-switch button{border:0;border-radius:0;padding:6px 12px;font-size:13.5px;background:transparent;color:var(--muted)}
+.lang-switch button+button{border-left:1px solid var(--line)}
+.lang-switch button:hover{color:var(--ink)}
+.lang-switch button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);gap:20px;padding:16px clamp(16px,3vw,32px) 16px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ref{padding:0 clamp(16px,3vw,32px) 40px;display:flex;flex-direction:column;gap:16px}
+section.card,details.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+details.card>summary{cursor:pointer;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.card[open]>summary::before{transform:rotate(90deg)}
+details.sub>summary{cursor:pointer;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){details.card>summary::before{transition:none}}
+h2{font-family:var(--font-display);font-size:17px;margin:0 0 10px}
+h3{font-size:13px;margin:16px 0 6px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+h4{font-size:14px;margin:12px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 12px}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+label.f>span b{color:var(--accent);font-weight:500}
+.ex{font-size:12.5px;color:var(--muted);margin:3px 0 0;line-height:1.5}
+.ex em{font-style:normal;color:var(--ink)}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=search],select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:5px;padding:6px 8px;width:100%;min-width:0}
+textarea{min-height:110px;resize:vertical;line-height:1.7}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.tipbox{background:var(--tip);border-radius:6px;padding:10px 12px;font-size:13px;margin:6px 0}
+.tipbox ol,.tipbox ul{margin:4px 0;padding-left:20px}
+.row{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:6px;margin-bottom:8px}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.plats,.chips{display:flex;flex-wrap:wrap;gap:6px 14px}
+.plats label,.chips label{display:flex;gap:5px;align-items:center;font-size:14px;color:var(--ink)}
+.chips .q{border:1px solid var(--line);border-radius:99px;width:20px;height:20px;padding:0;font-size:12px;line-height:18px;text-align:center;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.check input[type=text]{flex:1}
+button{font:inherit;font-size:14px;border-radius:5px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+button.small{padding:3px 9px;font-size:13px}
+button.danger{color:var(--bad)}
+.out{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+@media (max-width:980px){.out{position:static}}
+.stat{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{font-size:13px;padding:2px 10px;border-radius:99px;border:1px solid currentColor;font-variant-numeric:tabular-nums}
+.pill.ok{color:var(--ok)} .pill.bad{color:var(--bad)}
+pre#output{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--font-body);font-size:14.5px;line-height:1.75;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:12px 14px;max-height:56vh;overflow:auto}
+ul.warns{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px;max-height:30vh;overflow:auto}
+ul.warns li{font-size:13.5px;padding:6px 10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:0 4px 4px 0}
+ul.warns li.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+ul.warns li.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+.conv{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:8px;background:var(--tip);border-radius:6px}
+@media (max-width:640px){.conv{grid-template-columns:1fr}}
+.conv .side{display:grid;grid-template-columns:1fr 110px;gap:6px}
+.conv .cap{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.offinfo{font-size:12px;color:var(--muted)}
+.rules{font-size:13.5px}
+.rules table{border-collapse:collapse;width:100%;font-size:13px}
+.rules th,.rules td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.rules ol{padding-left:20px;margin:6px 0}
+.tablewrap{overflow-x:auto}
+.glo-entry{border-top:1px solid var(--line);padding:8px 0}
+.glo-entry b{font-size:14.5px}
+.glo-entry p{margin:2px 0;font-size:13.5px}
+.glo-entry .lab{color:var(--muted)}
+.glo-entry.flash{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.glogrp{font-family:var(--font-display);font-size:15px;margin:14px 0 2px}
+.helpbox{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13.5px;margin-top:8px;background:var(--tip)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:6px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.dialog{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px;z-index:10}
+.dialog.open{display:flex}
+.dialog .box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;max-width:640px;width:100%;display:flex;flex-direction:column;gap:10px}
+.workhead{display:flex;gap:6px;margin-left:auto}
+.badge{font-size:12px;color:var(--muted);font-weight:400}
+.endcount{font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="hdr-title">游戏资料条目生成器</h1>
+    <p id="hdr-desc">逐项填写或选择，点击“完成”，右侧即生成格式统一、可直接复制的纯文本条目。名称类内容请从官网或百科复制官方写法；星期、时区换算、编号、标点由工具自动处理。填写内容自动保存在本浏览器中。</p>
+  </div>
+  <div class="toolbar">
+    <div class="lang-switch" role="group" aria-label="Language / 语言">
+      <button type="button" data-lang="zh" aria-pressed="true">简体中文</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+    <button type="button" id="btn-add">＋ 新增作品</button>
+    <button type="button" data-example="twd" id="btn-ex-twd">示例：行尸走肉</button>
+    <button type="button" data-example="sh" id="btn-ex-sh">示例：寂静岭</button>
+    <button type="button" id="btn-export">导出数据</button>
+    <button type="button" id="btn-import">导入数据</button>
+    <button type="button" id="btn-clear" class="danger">清空全部</button>
+  </div>
+</header>
+
+<main>
+  <div class="col" id="form"></div>
+  <aside class="out" id="out-aside" aria-label="成品">
+    <section class="card">
+      <h2 id="out-title">成品</h2>
+      <div class="stat" style="margin-bottom:10px">
+        <button type="button" class="primary" id="btn-done">完成</button>
+        <button type="button" id="btn-copy">复制成品</button>
+        <span class="pill ok" id="count">0 字</span>
+      </div>
+      <pre id="output" tabindex="0">尚未生成。填写左侧表单后点击“完成”。</pre>
+      <p class="hint" id="count-hint">字数按字符计算，包含标点、空格和换行。</p>
+    </section>
+    <section class="card">
+      <h2 id="warns-title">检查提示</h2>
+      <ul class="warns" id="warns"><li class="ok">点击“完成”后在此显示检查结果。</li></ul>
+      <p class="hint" id="warns-hint">提示只用于提醒，不会改动你的文字。</p>
+    </section>
+  </aside>
+</main>
+
+<div class="ref">
+  <details class="card" id="glossary-card">
+    <summary><span id="glo-summary">游戏类型小百科</span><span class="badge" id="glo-badge">类型含义、易混淆项、典型作品</span></summary>
+    <div style="margin-top:10px">
+      <label class="f" for="glo-search"><span id="glo-search-label">搜索（可输入中文名、缩写或别称，如“RPG”“肉鸽”“恐怖”）</span><input type="search" id="glo-search" placeholder=""></label>
+      <div id="glossary"></div>
+    </div>
+  </details>
+  <details class="card rules">
+    <summary id="rules-summary">书写规范速查</summary>
+    <div id="rules"></div>
+  </details>
+</div>
+
+<datalist id="dl-regions"></datalist>
+<datalist id="dl-roles"></datalist>
+
+<div class="dialog" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+  <div class="box">
+    <h2 id="dlg-title">导出／导入数据</h2>
+    <p class="hint" id="dlg-hint"></p>
+    <textarea id="dlg-text" style="min-height:220px;font-family:var(--mono);font-size:12.5px"></textarea>
+    <div class="stat">
+      <button type="button" class="primary" id="dlg-ok">确定</button>
+      <button type="button" id="dlg-copy">复制</button>
+      <label class="check" style="margin:0"><span id="dlg-file-label">从文件导入：</span><input type="file" id="dlg-file" accept=".json,application/json"></label>
+      <button type="button" id="dlg-cancel" style="margin-left:auto">关闭</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var KEY = "game-entry-tool-v2";
+var LANG_KEY = "game-entry-tool-lang";
+
+/* ================= Language Detection ================= */
+function detectInitialLang(){
+  try{
+    var params = new URLSearchParams(window.location.search);
+    var q = (params.get("lang") || "").toLowerCase();
+    if(q === "en" || q === "zh") return q;
+    if(q === "zh-cn" || q === "zh-hans") return "zh";
+  }catch(e){}
+  try{
+    var saved = localStorage.getItem(LANG_KEY);
+    if(saved === "en" || saved === "zh") return saved;
+  }catch(e){}
+  var nav = (navigator.language || navigator.userLanguage || "").toLowerCase();
+  return /^zh/.test(nav) ? "zh" : "en";
+}
+var lang = detectInitialLang();
+var activeExample = null; // null | "twd" | "sh"
+function isEn(){ return lang === "en"; }
+function refZone(){ return isEn() ? "Etc/UTC" : "Asia/Shanghai"; }
+function refMode(){ return isEn() ? "utc" : "bj"; }
+
+/* ================= Canonical Enum Data ================= */
+var PLATFORMS = ["PC","Windows","macOS","Linux","PS3","PS4","PS5","Xbox 360","Xbox One","Xbox Series X|S","Wii U","Switch","Switch 2","PS Vita","3DS","iOS","Android"];
+
+var ANN_TYPES = [
+  ["first","首次公布","First Announcement"],
+  ["official","正式公布","Official Announcement"],
+  ["trailer","首支预告","Reveal Trailer"],
+  ["subtitle","副标题公布","Subtitle Reveal"],
+  ["release_date","发售日公布","Release Date Announcement"],
+  ["custom","自定义","Custom"]
+];
+var ANN_MAP_LEGACY = {"首次公布":"first","正式公布":"official","首支预告":"trailer","副标题公布":"subtitle","发售日公布":"release_date","自定义":"custom"};
+function annTypeName(k){
+  for(var i=0;i<ANN_TYPES.length;i++) if(ANN_TYPES[i][0]===k) return isEn()?ANN_TYPES[i][2]:ANN_TYPES[i][1];
+  return k;
+}
+
+var LANGS = [
+  ["","无（原始名称即中文或英文）","None (original title is English)"],
+  ["ja","日语","Japanese"],
+  ["ko","韩语","Korean"],
+  ["zh-Hans","简体中文","Simplified Chinese"],
+  ["zh-Hant","繁体中文","Traditional Chinese"],
+  ["fr","法语","French"],
+  ["de","德语","German"],
+  ["pl","波兰语","Polish"],
+  ["es","西班牙语","Spanish"],
+  ["it","意大利语","Italian"],
+  ["ru","俄语","Russian"],
+  ["sv","瑞典语","Swedish"],
+  ["fi","芬兰语","Finnish"],
+  ["cs","捷克语","Czech"],
+  ["other","其他","Other"]
+];
+var LANG_MAP_LEGACY = {"":"",'日语':"ja",'韩语':"ko",'简体中文':"zh-Hans",'繁体中文':"zh-Hant",'法语':"fr",'德语':"de",'波兰语':"pl",'西班牙语':"es",'意大利语':"it",'俄语':"ru",'瑞典语':"sv",'芬兰语':"fi",'捷克语':"cs",'其他':"other"};
+function langOptions(){
+  return LANGS.filter(function(x){ return isEn() || x[0] !== "zh-Hans"; }).map(function(x){ return [x[0], isEn()?x[2]:x[1]]; });
+}
+function langName(k){
+  for(var i=0;i<LANGS.length;i++) if(LANGS[i][0]===k) return isEn()?LANGS[i][2]:LANGS[i][1];
+  return k;
+}
+
+var SUFFIX_OPTS = [
+  ["series","系列","Series"],
+  ["collection","合集","Collection"],
+  ["trilogy","三部曲","Trilogy"],
+  ["","无","None"]
+];
+var SUFFIX_MAP_LEGACY = {"系列":"series","合集":"collection","三部曲":"trilogy","":""};
+function suffixText(k){
+  for(var i=0;i<SUFFIX_OPTS.length;i++) if(SUFFIX_OPTS[i][0]===k) return k ? (isEn()?SUFFIX_OPTS[i][2]:SUFFIX_OPTS[i][1]) : "";
+  return k || "";
+}
+
+var WEEK_ZH = ["日","一","二","三","四","五","六"];
+var WEEK_EN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var MONTH_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+var CN = ["零","一","二","三","四","五","六","七","八","九"];
+var CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮";
+var ORDINALS_EN = ["First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth","Ninth","Tenth","Eleventh","Twelfth","Thirteenth","Fourteenth","Fifteenth"];
+var BJ = "Asia/Shanghai";
+var UTC = "Etc/UTC";
+
+/* [iana, zhName, zhCities, enName, enCities, stdAbbr, dstAbbr] */
+var ZONES = [
+  ["Asia/Tokyo","日本时间","东京、大阪","Japan Standard Time","Tokyo, Osaka","JST","JST"],
+  ["Asia/Seoul","韩国时间","首尔、釜山","Korea Standard Time","Seoul, Busan","KST","KST"],
+  ["Asia/Shanghai","北京时间","北京、上海","China Standard Time","Beijing, Shanghai","UTC+8","UTC+8"],
+  ["America/New_York","美国东部时间","纽约、波士顿、华盛顿、迈阿密","US Eastern Time","New York, Boston, Washington, D.C.","EST","EDT"],
+  ["America/Chicago","美国中部时间","芝加哥、达拉斯、奥斯汀","US Central Time","Chicago, Dallas, Austin","CST","CDT"],
+  ["America/Denver","美国山地时间","丹佛、盐湖城","US Mountain Time","Denver, Salt Lake City","MST","MDT"],
+  ["America/Los_Angeles","美国太平洋时间","洛杉矶、旧金山、西雅图","US Pacific Time","Los Angeles, San Francisco, Seattle","PST","PDT"],
+  ["America/Toronto","加拿大东部时间","多伦多、蒙特利尔、渥太华","Canada Eastern Time","Toronto, Montreal, Ottawa","EST","EDT"],
+  ["America/Vancouver","加拿大太平洋时间","温哥华","Canada Pacific Time","Vancouver","PST","PDT"],
+  ["Europe/London","英国时间","伦敦、格拉斯哥、爱丁堡","UK Time","London, Glasgow, Edinburgh","GMT","BST"],
+  ["Europe/Paris","中欧时间","巴黎、柏林、阿姆斯特丹、斯德哥尔摩、华沙、布拉格","Central European Time","Paris, Berlin, Amsterdam, Stockholm, Warsaw, Prague","CET","CEST"],
+  ["Europe/Helsinki","东欧时间","赫尔辛基、基辅","Eastern European Time","Helsinki, Kyiv","EET","EEST"],
+  ["Australia/Sydney","澳大利亚东部时间","悉尼、墨尔本","Australian Eastern Time","Sydney, Melbourne","AEST","AEDT"]
+];
+function zoneInfo(id){ for(var i=0;i<ZONES.length;i++) if(ZONES[i][0]===id) return ZONES[i]; return null; }
+function zoneName(id){ var z=zoneInfo(id); return z ? (isEn()?z[3]:z[1]) : id; }
+function zoneCities(id){ var z=zoneInfo(id); return z ? (isEn()?z[4]:z[2]) : ""; }
+
+/* [zh, en, defaultZone] */
+var REGIONS = [
+  ["美国","United States",null],
+  ["加拿大","Canada",null],
+  ["日本","Japan","Asia/Tokyo"],
+  ["韩国","South Korea","Asia/Seoul"],
+  ["中国大陆","Mainland China","bj"],
+  ["中国香港","Hong Kong, China","bj"],
+  ["中国台湾","Taiwan, China","bj"],
+  ["新加坡","Singapore","bj"],
+  ["马来西亚","Malaysia","bj"],
+  ["英国","United Kingdom","Europe/London"],
+  ["爱尔兰","Ireland",null],
+  ["法国","France","Europe/Paris"],
+  ["德国","Germany","Europe/Paris"],
+  ["荷兰","Netherlands","Europe/Paris"],
+  ["瑞典","Sweden","Europe/Paris"],
+  ["挪威","Norway","Europe/Paris"],
+  ["丹麦","Denmark","Europe/Paris"],
+  ["波兰","Poland","Europe/Paris"],
+  ["捷克","Czechia","Europe/Paris"],
+  ["西班牙","Spain","Europe/Paris"],
+  ["意大利","Italy","Europe/Paris"],
+  ["芬兰","Finland","Europe/Helsinki"],
+  ["乌克兰","Ukraine","Europe/Helsinki"],
+  ["澳大利亚","Australia",null],
+  ["新西兰","New Zealand",null]
+];
+function regionZone(r){
+  var v = clean(r).toLowerCase();
+  for(var i=0;i<REGIONS.length;i++){
+    if(REGIONS[i][0]===r || REGIONS[i][1].toLowerCase()===v) return REGIONS[i][2];
+  }
+  return null;
+}
+function localizeRegion(r){
+  var s = clean(r); if(!s) return "";
+  var low = s.toLowerCase();
+  for(var i=0;i<REGIONS.length;i++){
+    if(REGIONS[i][0]===s || REGIONS[i][1].toLowerCase()===low) return isEn()?REGIONS[i][1]:REGIONS[i][0];
+  }
+  return s;
+}
+
+var COMPANY_LABELS = [
+  ["dev","开发商","Developer"],
+  ["pub","发行商","Publisher"],
+  ["codev","联合开发商","Co-Developer"],
+  ["portdev","移植开发商","Port Developer"],
+  ["cn_pub","中国大陆代理发行商","Mainland China Publisher"],
+  ["ip","版权方","Rights Holder"]
+];
+var COMPANY_KEYS = COMPANY_LABELS.map(function(x){ return x[0]; });
+var TEXT_LABELS = [
+  ["genre","游戏类型","Genre"],
+  ["platform","发行平台","Platforms"],
+  ["custom","自定义","Custom"]
+];
+var FIELD_MAP_LEGACY = {"开发商":"dev","发行商":"pub","联合开发商":"codev","移植开发商":"portdev","中国大陆代理发行商":"cn_pub","版权方":"ip","游戏类型":"genre","发行平台":"platform","自定义":"custom"};
+function fieldLabelName(k){
+  var all = COMPANY_LABELS.concat(TEXT_LABELS);
+  for(var i=0;i<all.length;i++) if(all[i][0]===k) return isEn()?all[i][2]:all[i][1];
+  return k;
+}
+
+var ADDON_TYPES = [
+  ["expansion","资料片","Expansion"],
+  ["story_dlc","剧情DLC","Story DLC"],
+  ["bonus_ep","追加章节","Bonus Episode"],
+  ["free_update","免费更新","Free Update"],
+  ["compilation","合集版","Compilation"],
+  ["other","其他","Other"]
+];
+var ADDON_MAP_LEGACY = {"资料片":"expansion","剧情DLC":"story_dlc","追加章节":"bonus_ep","免费更新":"free_update","合集版":"compilation","其他":"other"};
+function addonTypeName(k){
+  for(var i=0;i<ADDON_TYPES.length;i++) if(ADDON_TYPES[i][0]===k) return isEn()?ADDON_TYPES[i][2]:ADDON_TYPES[i][1];
+  return k;
+}
+
+var EVENT_TYPES = [
+  ["rename","更名","Renamed"],
+  ["acquired","被收购","Acquired"],
+  ["merge","合并","Merged"],
+  ["restructure","重组","Restructured"],
+  ["closed","关闭","Closed"],
+  ["bankrupt","破产","Bankruptcy"],
+  ["custom","自定义","Custom"]
+];
+
+var ROLES = [
+  ["制作人","Producer"],
+  ["系列制作人","Series Producer"],
+  ["总监","Director"],
+  ["导演","Director"],
+  ["编剧","Writer"],
+  ["剧本","Scenario Writer"],
+  ["角色设计","Character Designer"],
+  ["视觉设计","Visual Designer"],
+  ["美术总监","Art Director"],
+  ["作曲","Composer"],
+  ["音乐","Music"],
+  ["原作","Original Creator"]
+];
+function localizeRole(r){
+  var s = clean(r); if(!s) return "";
+  var low = s.toLowerCase();
+  for(var i=0;i<ROLES.length;i++){
+    if(ROLES[i][0]===s || ROLES[i][1].toLowerCase()===low) return isEn()?ROLES[i][1]:ROLES[i][0];
+  }
+  return s;
+}
+
+var RANGE_MAP_LEGACY = {"—":"dash","～":"alt","–":"dash"};
+
+/* Preset Notes */
+var PRESET_NOTES = {
+  tz:{zh:"未标注时区的日期为官方所在地当地日期",en:"Dates without a specified time zone reflect the local date of the official announcement."},
+  tz_us:{zh:"日期为美国当地时间",en:"Dates reflect local US dates."},
+  earliest:{zh:"发行日期取最早上线平台",en:"Release dates reflect the earliest platform launch."},
+  ports:{zh:"平台含后续移植",en:"Platforms include subsequent ports."},
+  trans:{zh:"中文名为常见译名",en:"Chinese titles are commonly used translations."},
+  spoiler:{zh:"含剧透，结局多由玩家选择决定",en:"Contains spoilers; endings largely depend on player choices."}
+};
+var NOTE_TEXT_TO_PRESET = {};
+Object.keys(PRESET_NOTES).forEach(function(k){
+  NOTE_TEXT_TO_PRESET[PRESET_NOTES[k].zh] = k;
+  NOTE_TEXT_TO_PRESET[PRESET_NOTES[k].en] = k;
+});
+
+/* ================= Alias Mapping ================= */
+var ALIAS_DEFS = {
+  "tactical_rpg":{zh:"战棋",en:"Tactical RPG",formal:1},
+  "side_scroller":{zh:"横版过关",en:"Side-Scroller",formal:1},
+  "souls_zh":{zh:"魂类",en:"Soulslike",formal:0},
+  "souls_alt":{zh:"魂系",en:"Soulslike",formal:0},
+  "metroid_short":{zh:"银河城",en:"Metroidvania",formal:0},
+  "point_click":{zh:"点击冒险",en:"Point-and-Click",formal:1},
+  "interactive_movie":{zh:"互动电影",en:"Interactive Movie",formal:1},
+  "text_adv":{zh:"文字冒险",en:"Text Adventure",formal:1},
+  "galgame":{zh:"GalGame",en:"GalGame",formal:0},
+  "rougue_zh":{zh:"肉鸽",en:"Roguelike/lite",formal:0},
+  "rhythm_short":{zh:"音游",en:"Rhythm Game",formal:0}
+};
+var ALIAS_LEGACY_MAP = {};
+Object.keys(ALIAS_DEFS).forEach(function(k){
+  ALIAS_LEGACY_MAP[ALIAS_DEFS[k].zh] = k;
+});
+function aliasLabel(k){
+  if(!k || k==="__custom") return "";
+  if(ALIAS_DEFS[k]) return isEn()?ALIAS_DEFS[k].en:ALIAS_DEFS[k].zh;
+  return k;
+}
+
+/* ================= Glossary Data (Bilingual) ================= */
+var GLOSSARY = [
+ {g:"Role-Playing", gz:"角色扮演类", items:[
+  {id:"rpg",name:"角色扮演",enName:"Role-Playing",abbr:"RPG",full:"Role-Playing Game",
+   mean:"玩家扮演特定角色，通过战斗、任务和对话推进故事，角色能力随经验、装备等成长。",
+   enMean:"Players assume the role of a character, progressing through combat, quests, and dialogue while improving stats via experience and gear.",
+   conf:"动作角色扮演：战斗改为即时动作操作。",
+   enConf:"Action RPG: uses real-time action combat rather than menu- or turn-based systems.",
+   ex:[["巫师","Wiedźmin/The Witcher",1,"The Witcher"],["上古卷轴","The Elder Scrolls",1,"The Elder Scrolls"]]},
+  {id:"jrpg",name:"日式角色扮演",enName:"Japanese RPG",abbr:"JRPG",full:"Japanese Role-Playing Game",
+   mean:"起源于日本的角色扮演风格，通常剧情线性、角色塑造鲜明，传统上多用回合制或指令式战斗。",
+   enMean:"An RPG style originating in Japan, typically featuring linear storytelling, distinct casts, and traditionally turn-based or command-driven combat.",
+   conf:"这一称呼指风格而非产地，日本开发的角色扮演游戏不一定都归为JRPG。",
+   enConf:"Describes a design tradition rather than country of origin; not every Japanese-made RPG is a JRPG.",
+   ex:[["勇者斗恶龙","ドラゴンクエスト/DRAGON QUEST",1,"DRAGON QUEST"],["女神异闻录","ペルソナ/Persona",1,"Persona"]]},
+  {id:"arpg",name:"动作角色扮演",enName:"Action RPG",abbr:"ARPG",full:"Action Role-Playing Game",
+   mean:"保留角色成长、装备收集等角色扮演要素，战斗为即时动作操作，依赖玩家的反应和操作。",
+   enMean:"Combines RPG progression and gear collection with real-time combat emphasizing player timing and reflexes.",
+   conf:"动作冒险：通常没有数值化的角色成长。",
+   enConf:"Action-Adventure: typically lacks numerical leveling and stat progression.",
+   ex:[["暗黑破坏神","Diablo",1,"Diablo"],["怪物猎人","モンスターハンター/Monster Hunter",1,"Monster Hunter"]]},
+  {id:"srpg",name:"策略角色扮演",enName:"Strategy RPG",abbr:"SRPG",full:"Strategy Role-Playing Game",
+   mean:"在网格地图上轮流移动、指挥多名角色作战，同时具有角色成长。",
+   enMean:"Combines turn-based grid movement and multi-unit tactics with individual character progression.",
+   conf:"回合制策略：以国家或军队为单位，个人角色成长较少。",
+   enConf:"Turn-Based Strategy: focuses on nations or armies rather than individual character growth.",
+   alias:["tactical_rpg"],
+   ex:[["火焰纹章","ファイアーエムブレム/Fire Emblem",1,"Fire Emblem"],["三角战略","TRIANGLE STRATEGY",0,"TRIANGLE STRATEGY"]]},
+  {id:"mmorpg",name:"大型多人在线角色扮演",enName:"MMORPG",abbr:"MMORPG",full:"Massively Multiplayer Online Role-Playing Game",
+   mean:"大量玩家同时在线，共享同一个持续运行的游戏世界，常见团队副本、公会和玩家之间的交易。",
+   enMean:"Large numbers of players share a persistent online world featuring raids, guilds, and player-driven economies.",
+   conf:"多人在线战术竞技（MOBA）：单局对战，不共享持续的世界。",
+   enConf:"MOBA: match-based arena play without a persistent shared world.",
+   ex:[["魔兽世界","World of Warcraft",0,"World of Warcraft"],["天涯明月刀","",0,"Moonlight Blade"]]}
+ ]},
+ {g:"Action", gz:"动作类", items:[
+  {id:"act",name:"动作",enName:"Action",abbr:"",full:"Action",
+   mean:"以即时操作为核心，考验反应速度、操作精度和时机判断。",
+   enMean:"Centered on real-time control, testing reaction speed, precision, and timing.",
+   conf:"“动作”常作为大类使用，格斗、平台跳跃等都属于它；能选更具体的类型时，优先选具体类型。",
+   enConf:"Often used as an umbrella category; choose a more specific subgenre (e.g., Fighting, Platformer) whenever applicable.",
+   ex:[["鬼泣","Devil May Cry",1,"Devil May Cry"],["战神","God of War",1,"God of War"]]},
+  {id:"actadv",name:"动作冒险",enName:"Action-Adventure",abbr:"",full:"Action-Adventure",
+   mean:"结合动作战斗与冒险要素（探索、解谜、剧情推进），通常没有复杂的数值成长。",
+   enMean:"Blends real-time combat with exploration, puzzles, and narrative progression, typically without complex stat systems.",
+   conf:"动作角色扮演：有等级、装备数值等成长系统。",
+   enConf:"Action RPG: emphasizes leveling, experience, and gear-based stats.",
+   ex:[["塞尔达传说","ゼルダの伝説/The Legend of Zelda",1,"The Legend of Zelda"],["神秘海域","Uncharted",1,"Uncharted"]]},
+  {id:"fight",name:"格斗",enName:"Fighting",abbr:"FTG",full:"Fighting Game",
+   mean:"通常为两名角色在有限场地内一对一对战，依靠招式、连段和攻防判断取胜。",
+   enMean:"Typically pits two characters against each other in a bounded arena, relying on movesets, combos, and spacing.",
+   conf:"清版动作：一人对多名敌人，沿关卡推进。",
+   enConf:"Beat 'em up: fighting groups of enemies while progressing through stages.",
+   ex:[["街头霸王","ストリートファイター/Street Fighter",1,"Street Fighter"],["铁拳","鉄拳/TEKKEN",1,"TEKKEN"]]},
+  {id:"plat",name:"平台跳跃",enName:"Platformer",abbr:"",full:"Platformer",
+   mean:"以在平台之间跳跃、躲避障碍和敌人为核心，强调操作精度和关卡设计。",
+   enMean:"Focuses on jumping across platforms, dodging hazards, and precise movement through crafted levels.",
+   conf:"银河恶魔城：同样有跳跃，但地图互相连通，需要反复探索。",
+   enConf:"Metroidvania: features platforming within a large, interconnected map requiring backtracking.",
+   ex:[["超级马力欧","スーパーマリオ/Super Mario",1,"Super Mario"],["索尼克","ソニック/Sonic the Hedgehog",1,"Sonic the Hedgehog"]]},
+  {id:"beat",name:"清版动作",enName:"Beat 'em up",abbr:"",full:"Beat 'em up",
+   mean:"玩家沿关卡推进，与成群敌人近身战斗，清除当前画面的敌人后才能继续前进，常支持多人合作。",
+   enMean:"Players advance along scrolling stages fighting waves of enemies in melee combat, often supporting co-op.",
+   conf:"格斗：一对一对战，没有关卡推进。",
+   enConf:"Fighting: one-on-one duels without scrolling stage progression.",
+   alias:["side_scroller"],
+   ex:[["快打旋风","ファイナルファイト/Final Fight",0,"Final Fight"],["怒之铁拳","ベア・ナックル/Streets of Rage",1,"Streets of Rage"]]},
+  {id:"souls",name:"类魂",enName:"Soulslike",abbr:"",full:"Soulslike",
+   mean:"以《黑暗之魂》系列为代表：战斗难度高，强调观察敌人和把握时机；死亡会掉落资源，可回到原地取回；存档点稀少。",
+   enMean:"Inspired by Dark Souls: demanding combat focused on reading enemies and timing, sparse checkpoints, and retrievable currency dropped on death.",
+   conf:"Roguelike：死亡后整局重来，地图随机生成。",
+   enConf:"Roguelike: features procedural generation and full run resets on death.",
+   alias:["souls_zh","souls_alt"],
+   ex:[["黑暗之魂","DARK SOULS",1,"DARK SOULS"],["艾尔登法环","ELDEN RING",0,"ELDEN RING"]]},
+  {id:"metvan",name:"银河恶魔城",enName:"Metroidvania",abbr:"",full:"Metroidvania",
+   mean:"名称来自《密特罗德》和《恶魔城》两个系列。全程是一张互相连通的大地图，获得新能力后才能进入之前去不了的区域。",
+   enMean:"Named after Metroid and Castlevania; features one interconnected world where newly gained abilities unlock previously unreachable areas.",
+   conf:"平台跳跃：关卡通常彼此独立、线性推进。",
+   enConf:"Platformer: levels are usually separate and linear.",
+   alias:["metroid_short"],
+   ex:[["密特罗德","メトロイド/Metroid",1,"Metroid"],["空洞骑士","Hollow Knight",0,"Hollow Knight"]]}
+ ]},
+ {g:"Shooter", gz:"射击类", items:[
+  {id:"fps",name:"第一人称射击",enName:"First-Person Shooter",abbr:"FPS",full:"First-Person Shooter",
+   mean:"以角色自身视角进行射击作战，画面中通常只看到手和武器。",
+   enMean:"Combat is viewed directly through the character's eyes, typically showing hands and weapons.",
+   conf:"FPS也是“每秒帧数”（frames per second）的缩写，需结合语境判断。",
+   enConf:"FPS also stands for 'frames per second'; verify meaning from context.",
+   ex:[["使命召唤","Call of Duty",1,"Call of Duty"],["半条命","Half-Life",1,"Half-Life"]]},
+  {id:"tps",name:"第三人称射击",enName:"Third-Person Shooter",abbr:"TPS",full:"Third-Person Shooter",
+   mean:"镜头位于角色身后或肩部，能看到角色全身，常结合掩体射击。",
+   enMean:"The camera sits behind or over the shoulder of the character, often pairing shooting with cover mechanics.",
+   conf:"第一人称射击：镜头即角色视角。",
+   enConf:"First-Person Shooter: the camera is positioned at the character's viewpoint.",
+   ex:[["战争机器","Gears of War",1,"Gears of War"],["生化危机4","バイオハザード4/Resident Evil 4",0,"Resident Evil 4"]]},
+  {id:"br",name:"大逃杀",enName:"Battle Royale",abbr:"",full:"Battle Royale",
+   mean:"大量玩家进入同一张地图，在不断缩小的安全区内搜集物资、互相淘汰，最后存活的个人或队伍获胜。",
+   enMean:"Many players drop onto a single map, scavenging gear inside a shrinking safe zone until the last player or squad stands.",
+   conf:"",enConf:"",
+   ex:[["绝地求生","PUBG: BATTLEGROUNDS",0,"PUBG: BATTLEGROUNDS"],["Apex英雄","Apex Legends",0,"Apex Legends"]]}
+ ]},
+ {g:"Adventure & Narrative", gz:"冒险与叙事类", items:[
+  {id:"adv",name:"冒险",enName:"Adventure",abbr:"AVG / ADV",full:"Adventure",
+   mean:"以探索、调查、解谜和推进剧情为核心，通常不以战斗为主。",
+   enMean:"Emphasizes exploration, investigation, puzzle-solving, and story over direct combat.",
+   conf:"动作冒险：战斗占比较大。",
+   enConf:"Action-Adventure: combat plays a major role alongside exploration.",
+   ex:[["逆转裁判","逆転裁判/Ace Attorney",1,"Ace Attorney"]]},
+  {id:"gadv",name:"图形冒险",enName:"Graphic Adventure",abbr:"",full:"Graphic Adventure",
+   mean:"冒险游戏的分支，以画面场景为主体，玩家通过点选场景中的物品和人物、组合道具、对话来推进。",
+   enMean:"A visual-scene branch of adventure games where players interact with objects, combine items, and converse to progress.",
+   conf:"",enConf:"",
+   alias:["point_click"],
+   ex:[["机械迷城","Machinarium",0,"Machinarium"]]},
+  {id:"epadv",name:"章节式图形冒险",enName:"Episodic Graphic Adventure",abbr:"",full:"Episodic Graphic Adventure",
+   mean:"按章节分期发行的图形冒险游戏，以对话选项和限时抉择推动剧情，选择会影响后续章节；Telltale的作品是代表。",
+   enMean:"Graphic adventures released in installments, driven by dialogue options and timed choices that carry across episodes (popularized by Telltale Games).",
+   conf:"互动电影：是别称而非严格类型。",
+   enConf:"'Interactive Movie' is a common nickname rather than a strict genre label.",
+   alias:["interactive_movie"],
+   ex:[["行尸走肉","The Walking Dead",1,"The Walking Dead"],["奇异人生","Life is Strange",1,"Life is Strange"]]},
+  {id:"vn",name:"视觉小说",enName:"Visual Novel",abbr:"",full:"Visual Novel",
+   mean:"以文字叙述为主体，配合人物立绘、背景图和语音，玩家主要通过阅读推进，在关键处做出选择，影响结局。",
+   enMean:"Narrative-driven fiction pairing written text with character sprites, backgrounds, and voice acting, punctuated by branching choices.",
+   conf:"“GalGame”是中文圈对以恋爱为主题的此类作品的俗称（日本称ギャルゲー），不是正式类型名。",
+   enConf:"'GalGame' is a colloquial term (from Japanese ギャルゲー) for romance-focused visual novels, not a formal genre label.",
+   alias:["text_adv","galgame"],
+   ex:[["命运石之门","STEINS;GATE",0,"STEINS;GATE"],["弹丸论破","ダンガンロンパ/Danganronpa",1,"Danganronpa"]]},
+  {id:"imovie",name:"互动电影",enName:"Interactive Movie",abbr:"",full:"Interactive Movie",
+   mean:"别称，不是严格的类型名。指以电影化镜头和剧情为核心、操作较少、依靠选择和快速反应操作推进的作品。正式类型请选“章节式图形冒险”“冒险”等。",
+   enMean:"An informal label rather than a strict genre. Describes cinematic, choice- and QTE-driven stories; prefer 'Episodic Graphic Adventure' or 'Adventure' formally.",
+   conf:"",enConf:"",
+   ex:[["底特律：化身为人","Detroit: Become Human",0,"Detroit: Become Human"],["直到黎明","Until Dawn",0,"Until Dawn"]],aliasOnly:1}
+ ]},
+ {g:"Horror", gz:"恐怖类", items:[
+  {id:"survh",name:"生存恐怖",enName:"Survival Horror",abbr:"",full:"Survival Horror",
+   mean:"在弹药、回复道具、存档机会有限的情况下对抗怪物、求生，恐惧感来自威胁与资源紧张。",
+   enMean:"Players survive hostile threats with scarce ammunition, healing items, and saves; tension stems from vulnerability and resource pressure.",
+   conf:"心理恐怖：恐惧主要来自氛围和人物内心；两者常同时出现。",
+   enConf:"Psychological Horror: dread comes primarily from atmosphere and inner turmoil; many titles combine both.",
+   ex:[["生化危机","バイオハザード/Resident Evil",1,"Resident Evil"],["死亡空间","Dead Space",0,"Dead Space"]]},
+  {id:"psyh",name:"心理恐怖",enName:"Psychological Horror",abbr:"",full:"Psychological Horror",
+   mean:"恐惧主要来自氛围、不安感和人物的内心世界（创伤、罪恶感、记忆等），而不是直接的惊吓或战斗压力。",
+   enMean:"Focuses on atmosphere, unease, and inner psychology (trauma, guilt, memory) rather than direct combat pressure or jump scares.",
+   conf:"生存恐怖：恐惧来自资源紧张和敌人威胁。",
+   enConf:"Survival Horror: emphasizes scarce resources and direct monster threats.",
+   ex:[["寂静岭","SILENT HILL",1,"SILENT HILL"],["心灵杀手","Alan Wake",1,"Alan Wake"]]}
+ ]},
+ {g:"Strategy", gz:"策略类", items:[
+  {id:"rts",name:"即时战略",enName:"Real-Time Strategy",abbr:"RTS",full:"Real-Time Strategy",
+   mean:"游戏时间连续进行、不暂停，玩家需要同时采集资源、建设基地、生产单位并指挥作战，考验整体规划和即时操作。",
+   enMean:"Time advances continuously as players gather resources, build bases, produce units, and command battles simultaneously.",
+   conf:"回合制策略（TBS）：双方轮流行动，有充足的思考时间。",
+   enConf:"Turn-Based Strategy (TBS): players alternate turns with unlimited planning time.",
+   ex:[["星际争霸","StarCraft",1,"StarCraft"],["帝国时代","Age of Empires",1,"Age of Empires"]]},
+  {id:"tbs",name:"回合制策略",enName:"Turn-Based Strategy",abbr:"TBS",full:"Turn-Based Strategy",
+   mean:"双方轮流行动，每回合有充分时间思考，以经营、外交或战术布局为核心。",
+   enMean:"Players alternate turns focusing on expansion, diplomacy, economy, or tactical positioning.",
+   conf:"策略角色扮演：以个体角色为单位作战。",
+   enConf:"Strategy RPG: centers on individual named characters with RPG progression.",
+   ex:[["文明","Sid Meier's Civilization",1,"Sid Meier's Civilization"],["幽浮","XCOM",1,"XCOM"]]},
+  {id:"gs",name:"大战略",enName:"Grand Strategy",abbr:"",full:"Grand Strategy",
+   mean:"以国家为单位，在较长的历史跨度内统筹政治、经济、外交和战争，系统复杂，多为可暂停的即时进行。",
+   enMean:"Manage nations across long historical spans covering politics, economy, diplomacy, and warfare—typically real-time with pause.",
+   conf:"即时战略：以单场战斗为单位。",
+   enConf:"RTS: focuses on individual battles and tactical base-building.",
+   ex:[["钢铁雄心","Hearts of Iron",1,"Hearts of Iron"],["欧陆风云","Europa Universalis",1,"Europa Universalis"]]},
+  {id:"moba",name:"多人在线战术竞技",enName:"MOBA",abbr:"MOBA",full:"Multiplayer Online Battle Arena",
+   mean:"两支队伍各操控英雄，在固定地图上推进兵线、摧毁对方基地；每局重新开始成长。",
+   enMean:"Two teams control heroes on a symmetric map to push lanes and destroy the enemy base, resetting progression each match.",
+   conf:"MMORPG：共享持续运行的世界，角色长期成长。",
+   enConf:"MMORPG: features a persistent online world with long-term character progression.",
+   ex:[["英雄联盟","League of Legends",0,"League of Legends"],["王者荣耀","",0,"Honor of Kings"]]}
+ ]},
+ {g:"Other", gz:"其他", items:[
+  {id:"rl",name:"Roguelike",enName:"Roguelike",abbr:"",full:"Roguelike",
+   mean:"名称来自1980年的《Rogue》，注意不要写成“Rougelike”。核心特征：地图随机生成，角色死亡后永久失去进度，每局重新开始。",
+   enMean:"Named after 1980's Rogue (note spelling: not 'Rougelike'). Features procedural generation, permadeath, and full resets after each run.",
+   conf:"Roguelite：允许保留部分进度。",
+   enConf:"Roguelite: allows partial meta-progression between runs.",
+   alias:["rougue_zh"],
+   ex:[["","Rogue",0,"Rogue"],["","NetHack",0,"NetHack"]]},
+  {id:"rlite",name:"Roguelite",enName:"Roguelite",abbr:"",full:"Roguelite",
+   mean:"保留随机关卡和“死亡后重来”的结构，但允许保留部分进度（如永久解锁、能力升级），门槛较低；如今很多被称为Roguelike的作品实际属于这一类。",
+   enMean:"Retains procedural runs and restarting on death, but carries over permanent unlocks or upgrades across attempts.",
+   conf:"Roguelike：死亡后不保留任何进度。",
+   enConf:"Roguelike: resets all progress with zero meta-progression.",
+   alias:["rougue_zh"],
+   ex:[["死亡细胞","Dead Cells",0,"Dead Cells"],["杀戮尖塔","Slay the Spire",0,"Slay the Spire"]]},
+  {id:"sim",name:"模拟经营",enName:"Management Simulation",abbr:"SLG / SIM",full:"Management Simulation",
+   mean:"规划和经营城市、公司或设施，平衡资源与收支，目标是发展壮大。",
+   enMean:"Plan and operate cities, organizations, or facilities while balancing resources and budgets.",
+   conf:"中文圈的“SLG”有时也指策略游戏，含义不固定，建议写中文类型名。",
+   enConf:"In Chinese gaming usage, 'SLG' can refer to either simulation or strategy games; prefer the full genre name.",
+   ex:[["模拟城市","SimCity",1,"SimCity"],["双点医院","Two Point Hospital",0,"Two Point Hospital"]]},
+  {id:"sandbox",name:"沙盒",enName:"Sandbox",abbr:"",full:"Sandbox",
+   mean:"提供高度自由的规则和可改造的世界，玩家自行设定目标，如建造、创造、改造地形。",
+   enMean:"Provides open-ended tools and a modifiable world where players set their own goals, build, and experiment.",
+   conf:"开放世界：地图开放，但不一定能自由改造世界。",
+   enConf:"Open World: offers free exploration across a large map, not necessarily world modification.",
+   ex:[["我的世界","Minecraft",0,"Minecraft"],["泰拉瑞亚","Terraria",0,"Terraria"]]},
+  {id:"ow",name:"开放世界",enName:"Open World",abbr:"",full:"Open World",
+   mean:"描述地图结构：玩家可在大范围的无缝地图中自由移动，按自己的顺序探索和完成任务。常与其他类型组合，如“开放世界、动作角色扮演”。",
+   enMean:"Describes map structure: a large, seamless world explorable in any order. Often paired with another genre (e.g., Open World, Action RPG).",
+   conf:"沙盒：重点在自由改造和创造。",
+   enConf:"Sandbox: emphasizes freeform creation and modifying the world itself.",
+   ex:[["侠盗猎车手","Grand Theft Auto",1,"Grand Theft Auto"],["荒野大镖客","Red Dead",1,"Red Dead"]]},
+  {id:"race",name:"竞速",enName:"Racing",abbr:"RAC",full:"Racing",
+   mean:"驾驶车辆或其他载具比拼速度，分为偏真实的拟真竞速和偏娱乐的街机竞速。",
+   enMean:"Speed competitions in vehicles, ranging from realistic simulators to arcade-style racers.",
+   conf:"",enConf:"",
+   ex:[["极限竞速","Forza",1,"Forza"],["马力欧卡丁车","マリオカート/Mario Kart",1,"Mario Kart"]]},
+  {id:"sport",name:"体育",enName:"Sports",abbr:"SPG",full:"Sports",
+   mean:"模拟现实中的体育项目，如足球、篮球，常收录获得授权的真实球队和球员。",
+   enMean:"Simulates real-world athletic sports, often featuring licensed teams and athletes.",
+   conf:"",enConf:"",
+   ex:[["实况足球","eFootball",0,"eFootball"],["NBA 2K","NBA 2K",1,"NBA 2K"]]},
+  {id:"rhythm",name:"音乐节奏",enName:"Rhythm Game",abbr:"",full:"Rhythm Game",
+   mean:"按音乐节拍在正确时机输入操作，以准确度计分。",
+   enMean:"Requires timed inputs synchronized to musical beats, scored by accuracy.",
+   conf:"",enConf:"",
+   alias:["rhythm_short"],
+   ex:[["太鼓之达人","太鼓の達人/Taiko no Tatsujin",1,"Taiko no Tatsujin"],["节奏天国","リズム天国/Rhythm Heaven",1,"Rhythm Heaven"]]},
+  {id:"puzzle",name:"解谜",enName:"Puzzle",abbr:"PUZ",full:"Puzzle",
+   mean:"以逻辑推理、空间思考或观察来解开谜题为核心。",
+   enMean:"Focuses on solving challenges through logic, spatial reasoning, or observation.",
+   conf:"冒险：解谜只是推进剧情的手段之一。",
+   enConf:"Adventure: puzzles serve mainly as pacing elements within a broader narrative.",
+   ex:[["传送门","Portal",1,"Portal"],["纪念碑谷","Monument Valley",0,"Monument Valley"]]}
+ ]}
+];
+
+var TERMS = [
+ ["重制","Remake",
+  "以原作为蓝本重新开发，画面、系统乃至剧情都可能大幅改变。资料中应写明是重制版，不与原作混为一谈。例：《寂静岭2》（2024年重制版，SILENT HILL 2）。",
+  "Rebuilt from the ground up using the original as a blueprint; visuals, mechanics, and even story may change significantly. Clearly label remakes to avoid confusion with the original (e.g., SILENT HILL 2, 2024 remake)."],
+ ["复刻／高清复刻","Remaster",
+  "在原作基础上提升分辨率、画面和兼容性，玩法和内容基本不变。与重制的区别在于是否重新开发。",
+  "Upgrades resolution, assets, and compatibility atop the original codebase while keeping core gameplay mostly intact."],
+ ["移植","Port",
+  "把已发售的游戏搬到其他平台，内容基本相同。资料中的“平台含后续移植”即指此类。",
+  "Adapts an already released game to additional platforms with essentially the same content."],
+ ["资料片","Expansion",
+  "为本体追加大量新内容（新剧情、新地图等）的扩展包，通常需要拥有本体才能游玩。",
+  "A substantial add-on pack (new story, regions, or mechanics) that typically requires the base game."],
+ ["可下载内容","DLC (Downloadable Content)",
+  "发售后通过网络追加的内容，可能付费也可能免费；资料片也可以以DLC形式推出。",
+  "Post-launch content distributed digitally, paid or free; expansions may also be delivered as DLC."],
+ ["季票","Season Pass",
+  "预先购买一段时间内或若干项后续DLC的打包权益。",
+  "A prepaid bundle granting access to a planned slate of upcoming DLC releases."],
+ ["首发","Launch",
+  "作品第一次正式发售；“首发平台”指第一次发售时登陆的平台。",
+  "A game's initial commercial release; 'launch platforms' refers to the platforms available on day one."],
+ ["抢先体验","Early Access",
+  "游戏在开发完成前先行发售，之后持续更新。抢先体验开始日与正式版发售日不同，资料中应分别记录。",
+  "A pre-1.0 commercial release updated iteratively. Record the Early Access start date separately from the full 1.0 launch."],
+ ["二周目","New Game+",
+  "通关后继承部分进度重新开始。部分结局需在二周目及以后才能达成。",
+  "A replay mode carrying over selected progress after clearing the game; some endings require NG+."],
+ ["章节式发行","Episodic",
+  "把一部作品分成若干章节分期发行，资料中应记录首章与末章的日期。",
+  "Releases a single title in sequential episodes; record both the premiere and finale release dates."],
+ ["决定版／完全版","Definitive Edition / Complete Edition",
+  "收录本体和已推出附加内容的版本，通常晚于本体发售，资料中应与本体分开记录发售日。",
+  "A later edition bundling the base game and released add-ons; record its release date separately from the original."]
+];
+var GENRE_INDEX = {};
+GLOSSARY.forEach(function(g){ g.items.forEach(function(it){ GENRE_INDEX[it.id]=it; }); });
+
+/* ================= UI Strings ================= */
+function T(zh, en){ return isEn() ? en : zh; }
+
+/* ================= State ================= */
+function D(mode){ return {mode:mode||refMode(),date:"",time:"",odate:"",otime:"",showTime:false}; }
+function blankNames(){ return {zh:"",origLang:"",orig:"",en:"",extras:[]}; }
+function blankCompany(){ return {zh:"",orig:"",en:"",region:"",city:"",events:[]}; }
+function blankWork(){
+  return {names:blankNames(),
+    announces:[{type:"first",custom:"",event:"",eventOrig:"",d:D(refMode())}],
+    mode:"single",release:D("none"),start:D("none"),end:D("none"),chapters:"",firstDay:"",
+    addons:[],platforms:[],platformExtra:"",platformOverride:"",
+    genres:[],genreExtra:"",alias:"",aliasCustom:"",
+    devs:[blankCompany()],pubs:[blankCompany()],devNote:"",
+    creators:[],cast:[],custom:[],synopsis:"",
+    multiEnding:true,endMode:"manual",endingText:"",endTotal:"",endItems:[],endDetail:[],endCommon:"",endNumbering:"circle",endCountNote:""};
+}
+function defaultSettings(targetLang){
+  var en = (targetLang || lang) === "en";
+  return {
+    title:{prefix:"",zh:"",suffix:"series",origLang:"",orig:"",en:"",extras:[]},
+    seriesFields:[],
+    noteOn:true,
+    notes:[
+      {on:true,tz:true,preset:"tz",text:en?PRESET_NOTES.tz.en:PRESET_NOTES.tz.zh},
+      {on:true,preset:"earliest",text:en?PRESET_NOTES.earliest.en:PRESET_NOTES.earliest.zh},
+      {on:true,preset:"ports",text:en?PRESET_NOTES.ports.en:PRESET_NOTES.ports.zh},
+      {on:false,preset:"trans",text:en?PRESET_NOTES.trans.en:PRESET_NOTES.trans.zh},
+      {on:true,preset:"spoiler",text:en?PRESET_NOTES.spoiler.en:PRESET_NOTES.spoiler.zh}
+    ],
+    limit:en?3000:1950,
+    range:"dash",
+    sepSpace:false,
+    numberSingle:false
+  };
+}
+function defaultState(targetLang){ return {settings:defaultSettings(targetLang), works:[blankWork()]}; }
+
+/* ================= Examples ================= */
+function exampleTWD(targetLang){
+  var en = (targetLang || lang) === "en";
+  var s = defaultState(targetLang);
+  if(!en){
+    s.settings.title = {prefix:"Telltale",zh:"行尸走肉",suffix:"series",origLang:"",orig:"",en:"The Walking Dead",extras:[]};
+    s.settings.seriesFields = [
+      {label:"dev",custom:"",text:"",companies:[{zh:"",orig:"",en:"Telltale Games",region:"美国",city:"",events:[]}]},
+      {label:"pub",custom:"",text:"",companies:[{zh:"",orig:"",en:"Telltale Games",region:"美国",city:"",events:[{type:"custom",date:"",prec:"m",name:"",text:"后期再发行与移植版多由Skybound Games发行"}]}]},
+      {label:"genre",custom:"",text:"章节式图形冒险（常称“互动电影”）",companies:[]}
+    ];
+    s.settings.notes[0] = {on:true,tz:true,preset:"tz_us",text:PRESET_NOTES.tz_us.zh};
+    s.settings.notes[3].on = true;
+    var a = blankWork();
+    a.names = {zh:"行尸走肉：第一季",origLang:"",orig:"",en:"The Walking Dead: Season One",extras:[]};
+    a.announces = [{type:"first",custom:"",event:"",eventOrig:"",d:{mode:"none",date:"2011-02-17",time:"",odate:"",otime:"",showTime:false}}];
+    a.mode="episodic"; a.start.date="2012-04-24"; a.end.date="2012-11-20"; a.chapters="5";
+    a.addons=[{type:"bonus_ep",zh:"400天",orig:"",en:"400 Days",date:"2013-07-01",prec:"m"}];
+    a.platforms=["Windows","macOS","PS3","PS4","Xbox 360","Xbox One","Switch","PS Vita","iOS","Android"];
+    a.devs=[]; a.pubs=[];
+    a.synopsis="丧尸危机爆发之初，因杀人罪被押往监狱的大学历史教师李·埃弗雷特（Lee Everett）在警车失事后逃生，于亚特兰大郊区救下八岁女孩克莱曼婷（Clementine）。二人先后与肯尼（Kenny）、莉莉（Lilly）、奥米德（Omid）、克丽丝塔（Christa）等人结伴，辗转至萨凡纳。李教会克莱曼婷求生之道，最终被丧尸咬伤。";
+    a.endMode="detail"; a.endDetail=[{text:"是否由克莱曼婷亲手结束李的生命"},{text:"多名同伴的去留与生死"}];
+    var b = blankWork();
+    b.names = {zh:"行尸走肉：第二季",origLang:"",orig:"",en:"The Walking Dead: Season Two",extras:[]};
+    b.announces = [{type:"official",custom:"",event:"",eventOrig:"",d:{mode:"none",date:"2013-10-29",time:"",odate:"",otime:"",showTime:false}}];
+    b.mode="episodic"; b.start.date="2013-12-17"; b.end.date="2014-08-26"; b.chapters="5";
+    b.platformOverride="同第一季"; b.devs=[]; b.pubs=[];
+    b.synopsis="与克丽丝塔失散的克莱曼婷被卢克（Luke）所在的小木屋团体收留，与肯尼重逢，并遭营地首领威廉·卡弗（William Carver）追捕。同伴瑞贝卡（Rebecca）产下男婴阿尔文·朱尼尔（Alvin Jr.，简称AJ）后不久离世。最终肯尼与简（Jane）爆发冲突，克莱曼婷的抉择决定二人生死。";
+    b.endMode="branch"; b.endTotal="5";
+    b.endItems=[{name:"",cond:"",content:"与肯尼同行，或留在惠灵顿与肯尼分别",n:"2"},{name:"",cond:"",content:"与简同行",n:"2"},{name:"",cond:"",content:"独自上路",n:"1"}];
+    b.endCommon="各结局中AJ均在克莱曼婷身边。";
+    s.works=[a,b];
+    return s;
+  }
+  s.settings.title = {prefix:"Telltale's",zh:"行尸走肉",suffix:"series",origLang:"",orig:"",en:"The Walking Dead",extras:[]};
+  s.settings.seriesFields = [
+    {label:"dev",custom:"",text:"",companies:[{zh:"",orig:"",en:"Telltale Games",region:"United States",city:"",events:[]}]},
+    {label:"pub",custom:"",text:"",companies:[{zh:"",orig:"",en:"Telltale Games",region:"United States",city:"",events:[{type:"custom",date:"",prec:"m",name:"",text:"later re-releases and ports were largely published by Skybound Games"}]}]},
+    {label:"genre",custom:"",text:"Episodic graphic adventure (commonly called \"interactive movie\")",companies:[]}
+  ];
+  s.settings.notes[0] = {on:true,tz:true,preset:"tz_us",text:PRESET_NOTES.tz_us.en};
+  s.settings.notes[3].on = false;
+  var ea = blankWork();
+  ea.names = {zh:"行尸走肉：第一季",origLang:"",orig:"",en:"The Walking Dead: Season One",extras:[]};
+  ea.announces = [{type:"first",custom:"",event:"",eventOrig:"",d:{mode:"none",date:"2011-02-17",time:"",odate:"",otime:"",showTime:false}}];
+  ea.mode="episodic"; ea.start.date="2012-04-24"; ea.end.date="2012-11-20"; ea.chapters="5";
+  ea.addons=[{type:"bonus_ep",zh:"400天",orig:"",en:"400 Days",date:"2013-07-01",prec:"m"}];
+  ea.platforms=["Windows","macOS","PS3","PS4","Xbox 360","Xbox One","Switch","PS Vita","iOS","Android"];
+  ea.devs=[]; ea.pubs=[];
+  ea.synopsis="At the outbreak of the zombie apocalypse, university history professor Lee Everett escapes a wrecked police cruiser on his way to prison for murder and rescues eight-year-old Clementine in suburban Atlanta. Along the road to Savannah, they join survivors including Kenny, Lilly, Omid, and Christa. Lee teaches Clementine how to survive before being bitten by a walker.";
+  ea.endMode="detail"; ea.endNumbering="paren";
+  ea.endDetail=[{text:"whether Clementine ends Lee's life herself"},{text:"the survival and departure of several companions"}];
+  var eb = blankWork();
+  eb.names = {zh:"行尸走肉：第二季",origLang:"",orig:"",en:"The Walking Dead: Season Two",extras:[]};
+  eb.announces = [{type:"official",custom:"",event:"",eventOrig:"",d:{mode:"none",date:"2013-10-29",time:"",odate:"",otime:"",showTime:false}}];
+  eb.mode="episodic"; eb.start.date="2013-12-17"; eb.end.date="2014-08-26"; eb.chapters="5";
+  eb.platformOverride="Same as Season One"; eb.devs=[]; eb.pubs=[];
+  eb.synopsis="Separated from Christa, Clementine is taken in by Luke's cabin group, reunites with Kenny, and is pursued by camp leader William Carver. Her companion Rebecca passes away shortly after giving birth to Alvin Jr. (AJ). In the finale, Kenny and Jane clash, leaving Clementine to decide their fates.";
+  eb.endMode="branch"; eb.endNumbering="paren"; eb.endTotal="5";
+  eb.endItems=[{name:"",cond:"",content:"stay with Kenny or remain at Wellington after parting ways with him",n:"2"},{name:"",cond:"",content:"go with Jane",n:"2"},{name:"",cond:"",content:"head out alone",n:"1"}];
+  eb.endCommon="AJ stays with Clementine in every ending.";
+  s.works=[ea,eb];
+  return s;
+}
+
+function exampleSH(targetLang){
+  var en = (targetLang || lang) === "en";
+  var s = defaultState(targetLang);
+  if(!en){
+    s.settings.title = {prefix:"",zh:"寂静岭",suffix:"series",origLang:"",orig:"",en:"SILENT HILL",extras:[]};
+    s.settings.notes[3].on = true;
+    var a = blankWork();
+    a.names = {zh:"寂静岭：Townfall",origLang:"",orig:"",en:"SILENT HILL: Townfall",extras:[]};
+    a.announces = [
+      {type:"first",custom:"",event:"寂静岭发布会",eventOrig:"SILENT HILL Transmission",d:{mode:"Asia/Tokyo",date:"",time:"",odate:"2022-10-20",otime:"",showTime:false}},
+      {type:"release_date",custom:"",event:"",eventOrig:"State of Play",d:{mode:"America/Los_Angeles",date:"2026-06-03",time:"05:00",odate:"2026-06-02",otime:"14:00",showTime:true}}
+    ];
+    a.release.date="2026-09-24";
+    a.platforms=["PC","PS5"];
+    a.genres=["psyh"];
+    a.devs=[{zh:"",orig:"",en:"Screen Burn Interactive",region:"英国",city:"格拉斯哥",events:[{type:"rename",date:"2025-07-01",prec:"m",name:"No Code",text:""}]}];
+    a.pubs=[{zh:"科乐美数字娱乐",orig:"株式会社コナミデジタルエンタテインメント",en:"Konami Digital Entertainment",region:"日本",city:"",events:[]},{zh:"安纳普尔纳互动",orig:"",en:"Annapurna Interactive",region:"美国",city:"",events:[]}];
+    a.synopsis="系列首部采用第一人称视角的完整篇幅作品，故事发生在1996年苏格兰的虚构海岛渔镇圣阿米莉亚（St. Amelia）。记忆残缺的美国男子西蒙·奥德尔（Simon Ordell）被召回这座浓雾笼罩、看似荒废的小镇，受托“让一切回到正轨”。他借助便携式显像管电视（CRTV）探知附近的威胁与线索，寻找护士佐伊·埃利斯（Zoe Ellis），逐步拼凑出小镇惨剧的真相。玩家会在不同阶段分别扮演西蒙、佐伊与神秘男子理查德·肖（Richard Shaw）。";
+    a.endMode="manual"; a.endingText="圣阿米莉亚的最终结局取决于玩家的行动与选择。";
+    var b = blankWork();
+    b.names = {zh:"寂静岭 f",origLang:"",orig:"",en:"SILENT HILL f",extras:[]};
+    b.announces = [{type:"first",custom:"",event:"寂静岭发布会",eventOrig:"SILENT HILL Transmission",d:{mode:"Asia/Tokyo",date:"",time:"",odate:"2022-10-20",otime:"",showTime:false}}];
+    b.release.date="2025-09-25";
+    b.platforms=["PC","PS5","Xbox Series X|S"];
+    b.genres=["psyh"];
+    b.devs=[{zh:"泥巴娱乐",orig:"泥巴娛樂股份有限公司",en:"NeoBards Entertainment Ltd.",region:"中国香港",city:"",events:[]}];
+    b.pubs=[{zh:"科乐美数字娱乐",orig:"株式会社コナミデジタルエンタテインメント",en:"Konami Digital Entertainment",region:"日本",city:"",events:[]}];
+    b.creators=[{role:"编剧",zh:"龙骑士07",orig:"竜騎士07",en:"Ryukishi07"}];
+    b.synopsis="系列首次以日本为舞台，故事发生在20世纪60年代的日本乡间小镇戎之丘（戎ヶ丘/Ebisugaoka）。高中生深水雏子（深水雛子/Hinako Shimizu）与父母争吵后离家，前去与青梅竹马岩井修及好友西田凛子、五十岚咲子会合，小镇却骤然被浓雾吞没。咲子在怪物袭击中最先遇害，雏子与修、凛子被迫在空无一人的小镇中求生。";
+    b.endMode="count"; b.endTotal="5"; b.endCountNote="其中多数需在二周目及以后达成";
+    s.works=[a,b];
+    return s;
+  }
+  s.settings.title = {prefix:"",zh:"寂静岭",suffix:"series",origLang:"",orig:"",en:"SILENT HILL",extras:[]};
+  s.settings.notes[3].on = false;
+  var ea = blankWork();
+  ea.names = {zh:"寂静岭：Townfall",origLang:"",orig:"",en:"SILENT HILL: Townfall",extras:[]};
+  ea.announces = [
+    {type:"first",custom:"",event:"",eventOrig:"SILENT HILL Transmission",d:{mode:"Asia/Tokyo",date:"",time:"",odate:"2022-10-20",otime:"",showTime:false}},
+    {type:"release_date",custom:"",event:"",eventOrig:"State of Play",d:{mode:"America/Los_Angeles",date:"2026-06-02",time:"21:00",odate:"2026-06-02",otime:"14:00",showTime:true}}
+  ];
+  ea.release.date="2026-09-24";
+  ea.platforms=["PC","PS5"];
+  ea.genres=["psyh"];
+  ea.devs=[{zh:"",orig:"",en:"Screen Burn Interactive",region:"United Kingdom",city:"Glasgow",events:[{type:"rename",date:"2025-07-01",prec:"m",name:"No Code",text:""}]}];
+  ea.pubs=[{zh:"科乐美数字娱乐",orig:"株式会社コナミデジタルエンタテインメント",en:"Konami Digital Entertainment",region:"Japan",city:"",events:[]},{zh:"安纳普尔纳互动",orig:"",en:"Annapurna Interactive",region:"United States",city:"",events:[]}];
+  ea.synopsis="The series' first full-length entry presented in first-person perspective, set in 1996 in the fictional Scottish island fishing town of St. Amelia. Simon Ordell, an American with fragmented memories, is summoned back to the fog-shrouded town and tasked with \"putting things right.\" Using a portable CRT television (CRTV) to detect threats and clues, he searches for nurse Zoe Ellis and pieces together the tragedy. Players alternate among Simon, Zoe, and the mysterious Richard Shaw.";
+  ea.endMode="manual"; ea.endingText="St. Amelia's ultimate fate depends on the player's actions and choices.";
+  var eb = blankWork();
+  eb.names = {zh:"寂静岭 f",origLang:"",orig:"",en:"SILENT HILL f",extras:[]};
+  eb.announces = [{type:"first",custom:"",event:"",eventOrig:"SILENT HILL Transmission",d:{mode:"Asia/Tokyo",date:"",time:"",odate:"2022-10-20",otime:"",showTime:false}}];
+  eb.release.date="2025-09-25";
+  eb.platforms=["PC","PS5","Xbox Series X|S"];
+  eb.genres=["psyh"];
+  eb.devs=[{zh:"泥巴娱乐",orig:"泥巴娛樂股份有限公司",en:"NeoBards Entertainment Ltd.",region:"Hong Kong, China",city:"",events:[]}];
+  eb.pubs=[{zh:"科乐美数字娱乐",orig:"株式会社コナミデジタルエンタテインメント",en:"Konami Digital Entertainment",region:"Japan",city:"",events:[]}];
+  eb.creators=[{role:"Writer",zh:"龙骑士07",orig:"竜騎士07",en:"Ryukishi07"}];
+  eb.synopsis="Set in 1960s Japan in the rural town of Ebisugaoka (戎ヶ丘), the game follows high school student Hinako Shimizu (深水雛子). After arguing with her parents, she leaves home to meet her childhood friend Shu Iwai and classmates Rinko Nishida and Sakuko Igarashi, only for a dense fog to engulf the town. When Sakuko is killed in a monster attack, Hinako, Shu, and Rinko must fight to survive in the deserted streets.";
+  eb.endMode="count"; eb.endTotal="5"; eb.endCountNote="most of which require New Game+ or subsequent playthroughs";
+  s.works=[ea,eb];
+  return s;
+}
+
+/* ================= State Load / Normalize ================= */
+var state = load() || defaultState(lang);
+var generated = false;
+function load(){ try{ var t=localStorage.getItem(KEY); if(!t) return null; return normalize(JSON.parse(t)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function mapOrKeep(map, v){ return Object.prototype.hasOwnProperty.call(map, v) ? map[v] : v; }
+function normalize(s){
+  var d = defaultState(lang);
+  if(!s || typeof s!=="object") return d;
+  s.settings = Object.assign(defaultSettings(lang), s.settings||{});
+  s.settings.title = Object.assign(defaultSettings(lang).title, s.settings.title||{});
+  s.settings.title.suffix = mapOrKeep(SUFFIX_MAP_LEGACY, s.settings.title.suffix);
+  s.settings.title.origLang = mapOrKeep(LANG_MAP_LEGACY, s.settings.title.origLang);
+  s.settings.range = mapOrKeep(RANGE_MAP_LEGACY, s.settings.range) || "dash";
+  if(Array.isArray(s.settings.seriesFields)){
+    s.settings.seriesFields.forEach(function(f){
+      f.label = mapOrKeep(FIELD_MAP_LEGACY, f.label);
+    });
+  } else { s.settings.seriesFields = []; }
+  if(Array.isArray(s.settings.notes)){
+    s.settings.notes.forEach(function(n){
+      var key = n.preset || NOTE_TEXT_TO_PRESET[clean(n.text)];
+      if(key && PRESET_NOTES[key]){
+        n.preset = key;
+        var p = PRESET_NOTES[key];
+        if(clean(n.text) === p.zh || clean(n.text) === p.en) n.text = p[lang];
+      }
+    });
+  } else { s.settings.notes = defaultSettings(lang).notes; }
+  if(!Array.isArray(s.works)) s.works=[];
+  s.works = s.works.map(function(w){
+    var b=blankWork();
+    var o=Object.assign(b,w);
+    o.names=Object.assign(blankNames(),w.names||{});
+    o.names.origLang = mapOrKeep(LANG_MAP_LEGACY, o.names.origLang);
+    if(Array.isArray(o.announces)){
+      o.announces.forEach(function(a){ a.type = mapOrKeep(ANN_MAP_LEGACY, a.type); });
+    } else { o.announces = b.announces; }
+    if(Array.isArray(o.addons)){
+      o.addons.forEach(function(a){ a.type = mapOrKeep(ADDON_MAP_LEGACY, a.type); });
+    } else { o.addons = []; }
+    if(o.alias) o.alias = mapOrKeep(ALIAS_LEGACY_MAP, o.alias);
+    return o;
+  });
+  if(!s.works.length) s.works=[blankWork()];
+  return s;
+}
+
+/* ================= Time Zone Conversion ================= */
+var fmtCache = {};
+function tzParts(z, ms){
+  var f = fmtCache[z] || (fmtCache[z] = new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}));
+  var p = {}; f.formatToParts(new Date(ms)).forEach(function(x){ p[x.type]=x.value; });
+  return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute};
+}
+function offsetMin(z, ms){
+  if(z === UTC) return 0;
+  var p=tzParts(z,ms);
+  return (Date.UTC(p.y,p.m-1,p.d,p.h,p.mi) - Math.floor(ms/60000)*60000)/60000;
+}
+function wallToUtc(z,y,m,d,h,mi){
+  if(z === UTC) return Date.UTC(y,m-1,d,h,mi);
+  var g=Date.UTC(y,m-1,d,h,mi);
+  var o=offsetMin(z,g);
+  var u=g-o*60000;
+  var o2=offsetMin(z,u);
+  if(o2!==o) u=g-o2*60000;
+  return u;
+}
+function pad(n){ return (n<10?"0":"")+n; }
+function convert(fromZ, date, time, toZ){
+  var dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""), tm=/^(\d{2}):(\d{2})/.exec(time||"");
+  if(!dm||!tm) return null;
+  var u = wallToUtc(fromZ,+dm[1],+dm[2],+dm[3],+tm[1],+tm[2]);
+  var p = tzParts(toZ,u);
+  return {date:p.y+"-"+pad(p.m)+"-"+pad(p.d), time:pad(p.h)+":"+pad(p.mi)};
+}
+function zoneAbbr(z, date, time){
+  if(z === UTC) return "UTC";
+  if(z === BJ) return "UTC+8";
+  var info = zoneInfo(z);
+  if(!info) return z;
+  var dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||"");
+  if(!dm) return info[5];
+  var tm=/^(\d{2}):(\d{2})/.exec(time||"") || [0,"12","00"];
+  var u = wallToUtc(z,+dm[1],+dm[2],+dm[3],+tm[1],+tm[2]);
+  var o = offsetMin(z,u), y=+dm[1];
+  var jan = offsetMin(z,Date.UTC(y,0,15)), jul = offsetMin(z,Date.UTC(y,6,15));
+  if(jan !== jul && o === Math.max(jan,jul)) return info[6];
+  return info[5];
+}
+function offsetLabel(z, date, time){
+  var dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""); if(!dm) return "";
+  var tm=/^(\d{2}):(\d{2})/.exec(time||"") || [0,"12","00"];
+  var u = wallToUtc(z,+dm[1],+dm[2],+dm[3],+tm[1],+tm[2]);
+  var o = offsetMin(z,u), y=+dm[1];
+  var jan = offsetMin(z,Date.UTC(y,0,15)), jul = offsetMin(z,Date.UTC(y,6,15));
+  var h = o/60, s = "UTC"+(h>=0?"+":"−")+Math.abs(h);
+  if(isEn()){
+    if(jan!==jul) s += o===Math.max(jan,jul) ? " (DST)" : " (Standard)";
+    return "On this date, " + zoneName(z) + " is " + s + " (reference: UTC)";
+  }
+  if(jan!==jul) s += o===Math.max(jan,jul) ? "（夏令时）" : "（标准时）";
+  return "该日期在"+zoneName(z)+"为 "+s+"，北京时间为 UTC+8";
+}
+
+/* ================= Formatting ================= */
+function cnNum(n, liang){
+  n = parseInt(n,10); if(!(n>0)) return "";
+  if(n===2 && liang) return "两";
+  if(n<10) return CN[n];
+  if(n<20) return "十"+(n%10?CN[n%10]:"");
+  if(n<100) return CN[Math.floor(n/10)]+"十"+(n%10?CN[n%10]:"");
+  return String(n);
+}
+function parseISO(v){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v||""); if(!m) return null;
+  var y=+m[1], mo=+m[2], d=+m[3]; var dt=new Date(y,mo-1,d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==mo-1) return null;
+  return {y:y,m:mo,d:d,w:dt.getDay(),t:dt.getTime()};
+}
+function fmtDate(v, prec){
+  var p = parseISO(v); if(!p) return "";
+  if(isEn()){
+    if(prec==="y") return String(p.y);
+    if(prec==="m") return MONTH_EN[p.m-1]+" "+p.y;
+    return WEEK_EN[p.w]+", "+MONTH_EN[p.m-1]+" "+p.d+", "+p.y;
+  }
+  if(prec==="y") return p.y+"年";
+  if(prec==="m") return p.y+"年"+p.m+"月";
+  return p.y+"年"+p.m+"月"+p.d+"日（星期"+WEEK_ZH[p.w]+"）";
+}
+function fmtTime(t){
+  var m=/^(\d{2}):(\d{2})/.exec(t||""); if(!m) return "";
+  var h = +m[1], mi = +m[2];
+  if(isEn()){
+    var ap = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12 || 12;
+    return h12 + ":" + pad(mi) + " " + ap;
+  }
+  return h+"时"+(mi?mi+"分":"");
+}
+function fmtD(d){
+  if(!d) return "";
+  if(isEn()){
+    if(d.mode==="none"){
+      var dn = fmtDate(d.date); if(!dn) return "";
+      return dn + (d.showTime && d.time ? ", " + fmtTime(d.time) : "");
+    }
+    if(d.mode==="utc"){
+      var du = fmtDate(d.date); if(!du) return "";
+      return d.showTime && d.time ? du + ", " + fmtTime(d.time) + " UTC" : du + " (UTC)";
+    }
+    if(d.mode==="bj"){
+      var db = fmtDate(d.date); if(!db) return "";
+      return d.showTime && d.time ? db + ", " + fmtTime(d.time) + " UTC+8" : db + " (Beijing Time)";
+    }
+    var off = fmtDate(d.odate); if(!off) return "";
+    if(!d.otime) return off + " (" + zoneName(d.mode) + ")";
+    var cv = convert(d.mode, d.odate, d.otime, UTC);
+    var abbr = zoneAbbr(d.mode, d.odate, d.otime);
+    if(d.showTime){
+      var s = off + ", " + fmtTime(d.otime) + " " + abbr;
+      if(cv){
+        var cvDate = fmtDate(cv.date);
+        var cvTime = fmtTime(cv.time);
+        s += cv.date === d.odate ? " (" + cvTime + " UTC)" : " (" + cvDate + ", " + cvTime + " UTC)";
+      }
+      return s;
+    } else {
+      var s2 = off + " (" + zoneName(d.mode);
+      if(cv) s2 += cv.date === d.odate ? "; same date in UTC)" : "; " + fmtDate(cv.date) + ", UTC)";
+      else s2 += ")";
+      return s2;
+    }
+  }
+  /* Chinese mode */
+  if(d.mode==="none") return fmtDate(d.date) ? fmtDate(d.date)+(d.showTime?fmtTime(d.time):"") : "";
+  if(d.mode==="bj") return fmtDate(d.date) ? "北京时间"+fmtDate(d.date)+(d.showTime?fmtTime(d.time):"") : "";
+  if(d.mode==="utc") return fmtDate(d.date) ? "协调世界时（UTC）"+fmtDate(d.date)+(d.showTime?fmtTime(d.time):"") : "";
+  var offZ = fmtDate(d.odate); if(!offZ) return "";
+  var sz = zoneName(d.mode)+offZ+(d.showTime?fmtTime(d.otime):"");
+  if(d.otime){
+    var cvZ = convert(d.mode, d.odate, d.otime, BJ);
+    if(cvZ && fmtDate(cvZ.date)) sz += "，即北京时间"+fmtDate(cvZ.date)+(d.showTime?fmtTime(cvZ.time):"");
+  }
+  return sz;
+}
+function hasDate(d){ return !!(d && (d.mode.indexOf("/")>0 ? parseISO(d.odate) : parseISO(d.date))); }
+function sepc(){ return state.settings.sepSpace ? " / " : "/"; }
+function clean(s){ return (s==null?"":String(s)).replace(/\r/g,"").trim(); }
+
+function nameList(n, primary){
+  var list = [];
+  if(isEn()){
+    list.push(clean(n.orig));
+    (n.extras||[]).forEach(function(x){ list.push(clean(x.name)); });
+  } else {
+    list.push(clean(n.orig));
+    (n.extras||[]).forEach(function(x){ list.push(clean(x.name)); });
+    list.push(clean(n.en));
+  }
+  var out=[];
+  list.forEach(function(x){
+    if(x && out.indexOf(x)<0 && x!==primary) out.push(x);
+  });
+  return out;
+}
+function fmtTitle(t){
+  if(isEn()){
+    var main = clean(t.en) || clean(t.orig) || clean(t.zh);
+    if(!main) return "";
+    var sfx = suffixText(t.suffix);
+    var head = [clean(t.prefix), main, sfx].filter(Boolean).join(" ");
+    var extras = nameList(t, main);
+    return head + (extras.length ? " ("+extras.join(sepc())+")" : "");
+  }
+  var zh = clean(t.zh), names = nameList(t, zh);
+  var sfxZ = suffixText(t.suffix);
+  var headZ = clean(t.prefix) + (zh ? "《"+zh+"》" : "") + (zh ? sfxZ : "");
+  if(!zh && names.length) return clean(t.prefix)+names.join(sepc())+(sfxZ?" "+sfxZ:"");
+  if(!headZ) return "";
+  return headZ + (names.length ? "（"+names.join(sepc())+"）" : "");
+}
+function fmtWorkName(n){
+  if(isEn()){
+    var main = clean(n.en) || clean(n.orig) || clean(n.zh);
+    if(!main) return "";
+    var extras = nameList(n, main);
+    return main + (extras.length ? " ("+extras.join(sepc())+")" : "");
+  }
+  var zh=clean(n.zh), names=nameList(n, zh);
+  if(!zh && !names.length) return "";
+  if(!zh) return names.join(sepc());
+  return "《"+zh+"》"+(names.length?"（"+names.join(sepc())+"）":"");
+}
+function eventText(e){
+  var prec = e.prec || "m";
+  var d = fmtDate(e.date, prec), n = clean(e.name);
+  if(isEn()){
+    var prep = prec === "d" ? "on " : "in ";
+    var dt = d ? prep + d : "";
+    switch(e.type){
+      case "rename": return n ? ("renamed from "+n+(dt?" "+dt:"")) : (dt?"renamed "+dt:"");
+      case "acquired": return n ? ("acquired by "+n+(dt?" "+dt:"")) : (dt?"acquired "+dt:"");
+      case "merge": return n ? ("merged with "+n+(dt?" "+dt:"")) : (dt?"merged "+dt:"");
+      case "restructure": return ("restructured"+(n?" as "+n:"")+(dt?" "+dt:"")).trim();
+      case "closed": return d ? "closed "+dt : "";
+      case "bankrupt": return d ? "filed for bankruptcy "+dt : "";
+      default: return clean(e.text);
+    }
+  }
+  switch(e.type){
+    case "rename": return n ? d+"由"+n+"更名" : "";
+    case "acquired": return n ? d+"被"+n+"收购" : "";
+    case "merge": return n ? d+"与"+n+"合并" : "";
+    case "restructure": return d+"重组"+(n?"为"+n:"");
+    case "closed": return d ? d+"关闭" : "";
+    case "bankrupt": return d ? d+"申请破产" : "";
+    default: return clean(e.text);
+  }
+}
+function fmtCompany(c){
+  var zh=clean(c.zh), orig=clean(c.orig), en=clean(c.en);
+  if(isEn()){
+    var main = en || orig || zh; if(!main) return "";
+    var names = [orig].filter(function(x,i,a){ return x && x!==main && a.indexOf(x)===i; });
+    var place = [clean(c.city), localizeRegion(c.region)].filter(Boolean).join(", ");
+    var inner = [names.join(sepc()), place].filter(Boolean).join(", ");
+    var ev = (c.events||[]).map(eventText).filter(Boolean).join("; ");
+    if(ev) inner = inner ? inner+"; "+ev : ev;
+    return main + (inner ? " ("+inner+")" : "");
+  }
+  var mainZ = zh || en || orig; if(!mainZ) return "";
+  var namesZ = [orig,en].filter(function(x,i,a){ return x && x!==mainZ && a.indexOf(x)===i; });
+  var placeZ = localizeRegion(c.region)+clean(c.city);
+  var innerZ = [namesZ.join(sepc()), placeZ].filter(Boolean).join("，");
+  var evZ = (c.events||[]).map(eventText).filter(Boolean).join("；");
+  if(evZ) innerZ = innerZ ? innerZ+"；"+evZ : evZ;
+  return mainZ + (innerZ ? "（"+innerZ+"）" : "");
+}
+function fmtPerson(p, withRole){
+  if(isEn()){
+    var main = clean(p.en) || clean(p.orig) || clean(p.zh); if(!main) return "";
+    var names = [clean(p.orig)].filter(function(x,i,a){ return x && x!==main && a.indexOf(x)===i; });
+    var inner = names.join(sepc());
+    if(withRole && clean(p.role)) inner = inner ? inner+", as "+clean(p.role) : "as "+clean(p.role);
+    return main + (inner ? " ("+inner+")" : "");
+  }
+  var mainZ = clean(p.zh)||clean(p.en)||clean(p.orig); if(!mainZ) return "";
+  var namesZ = [clean(p.orig),clean(p.en)].filter(function(x,i,a){ return x && x!==mainZ && a.indexOf(x)===i; });
+  var innerZ = namesZ.join(sepc());
+  if(withRole && clean(p.role)) innerZ = innerZ ? innerZ+"，饰"+clean(p.role) : "饰"+clean(p.role);
+  return mainZ + (innerZ ? "（"+innerZ+"）" : "");
+}
+function platformText(w){
+  if(clean(w.platformOverride)) return clean(w.platformOverride);
+  var list = PLATFORMS.filter(function(p){ return w.platforms.indexOf(p)>=0; });
+  clean(w.platformExtra).split(/[、,，;；]+/).forEach(function(x){ x=x.trim(); if(x && list.indexOf(x)<0) list.push(x); });
+  return list.join(isEn() ? ", " : "、");
+}
+function genreText(w){
+  var list = [];
+  GLOSSARY.forEach(function(g){
+    g.items.forEach(function(it){
+      if(w.genres.indexOf(it.id)>=0) list.push(isEn()?it.enName:it.name);
+    });
+  });
+  clean(w.genreExtra).split(/[、,，;；]+/).forEach(function(x){ x=x.trim(); if(x && list.indexOf(x)<0) list.push(x); });
+  if(!list.length) return "";
+  var al = w.alias==="__custom" ? clean(w.aliasCustom) : aliasLabel(w.alias);
+  if(isEn()) return list.join(", ")+(al?' (commonly called "'+al+'")':"");
+  return list.join("、")+(al?"（常称“"+al+"”）":"");
+}
+function numLabel(style, i){
+  if(isEn()){
+    if(style==="paren") return "("+(i+1)+") ";
+    if(style==="yishi") return (ORDINALS_EN[i] ? ORDINALS_EN[i]+", " : "("+(i+1)+") ");
+    return (CIRCLED.charAt(i) || "("+(i+1)+")")+" ";
+  }
+  if(style==="paren") return "（"+(i+1)+"）";
+  if(style==="yishi") return cnNum(i+1)+"是";
+  return CIRCLED.charAt(i) || "（"+(i+1)+"）";
+}
+function endPunct(s){
+  s=clean(s); if(!s) return "";
+  if(isEn()) return /[.!?"']$/.test(s) ? s : s+".";
+  return /[。！？”]$/.test(s) ? s : s+"。";
+}
+function buildEnding(w){
+  if(!w.multiEnding) return "";
+  var m = w.endMode, st = w.endNumbering;
+  if(isEn()){
+    if(m==="manual") return clean(w.endingText).replace(/\n+/g," ");
+    if(m==="count"){
+      var n = parseInt(w.endTotal,10);
+      if(!(n>0)) return endPunct(w.endCommon);
+      var note = clean(w.endCountNote).replace(/[.;]+$/,"");
+      var s = "The game features "+n+" ending"+(n===1?"":"s")+(note?", "+note:"")+".";
+      var cm = endPunct(w.endCommon);
+      return cm ? s+" "+cm : s;
+    }
+    if(m==="branch"){
+      var items = w.endItems.map(function(it){
+        var c = clean(it.content).replace(/[.;]+$/,""); if(!c) return "";
+        var ni = parseInt(it.n,10);
+        var inner = [clean(it.cond), (ni>1 ? ni+" variations" : "")].filter(Boolean).join(", ");
+        return (clean(it.name)?clean(it.name)+": ":"")+c+(inner?" ("+inner+")":"");
+      }).filter(Boolean).map(function(t,i){ return numLabel(st,i)+t; });
+      var tot = parseInt(w.endTotal,10);
+      var cm2 = endPunct(w.endCommon);
+      if(!items.length){
+        var base = tot>0 ? "There are "+tot+" ending"+(tot===1?"":"s")+" in total." : "";
+        return [base,cm2].filter(Boolean).join(" ");
+      }
+      var lead = tot>0 ? "There are "+tot+" ending"+(tot===1?"":"s")+" in total: " : "";
+      var body = lead + items.join("; ") + ".";
+      return cm2 ? body+" "+cm2 : body;
+    }
+    if(m==="detail"){
+      var it2 = w.endDetail.map(function(x){ return clean(x.text).replace(/[.;]+$/,""); }).filter(Boolean).map(function(t,i){ return numLabel(st,i)+t; });
+      var cm3 = endPunct(w.endCommon);
+      if(!it2.length) return cm3;
+      var body2 = "The main ending is fixed, while the following details vary based on player choices: "+it2.join("; ")+".";
+      return cm3 ? body2+" "+cm3 : body2;
+    }
+    return "";
+  }
+  /* Chinese mode */
+  if(m==="manual") return clean(w.endingText).replace(/\n+/g,"");
+  if(m==="count"){
+    var nz = cnNum(w.endTotal); if(!nz) return endPunct(w.endCommon);
+    return "本作共有"+nz+"个结局"+(clean(w.endCountNote)?"，"+clean(w.endCountNote).replace(/[。；]$/,""):"")+"。"+endPunct(w.endCommon);
+  }
+  if(m==="branch"){
+    var itemsZ = w.endItems.map(function(it){
+      var c = clean(it.content).replace(/[。；]$/,""); if(!c) return "";
+      var inner = [clean(it.cond), (parseInt(it.n,10)>1 ? cnNum(it.n,true)+"种" : "")].filter(Boolean).join("，");
+      return (clean(it.name)?clean(it.name)+"：":"")+c+(inner?"（"+inner+"）":"");
+    }).filter(Boolean).map(function(t,i){ return numLabel(st,i)+t; });
+    var totZ = cnNum(w.endTotal);
+    if(!itemsZ.length) return totZ ? "共"+totZ+"种结局。"+endPunct(w.endCommon) : endPunct(w.endCommon);
+    return (totZ?"共"+totZ+"种结局：":"")+itemsZ.join("；")+"。"+endPunct(w.endCommon);
+  }
+  if(m==="detail"){
+    var it2Z = w.endDetail.map(function(x){ return clean(x.text).replace(/[。；]$/,""); }).filter(Boolean).map(function(t,i){ return numLabel(st,i)+t; });
+    if(!it2Z.length) return endPunct(w.endCommon);
+    return "主线结局固定，以下内容随玩家选择变化："+it2Z.join("；")+"。"+endPunct(w.endCommon);
+  }
+  return "";
+}
+function annLabel(a){
+  if(a.type==="custom") return clean(a.custom) || (isEn()?"Announcement":"公布");
+  return annTypeName(a.type);
+}
+function rangeSep(){
+  if(isEn()) return state.settings.range==="alt" ? " to " : " – ";
+  return state.settings.range==="alt" ? "～" : "—";
+}
+function allDates(){
+  var list=[];
+  state.works.forEach(function(w){
+    w.announces.forEach(function(a){ if(hasDate(a.d)) list.push(a.d); });
+    if(w.mode==="single"){ if(hasDate(w.release)) list.push(w.release); }
+    else { if(hasDate(w.start)) list.push(w.start); if(hasDate(w.end)) list.push(w.end); }
+  });
+  return list;
+}
+function buildWork(w, idx, total){
+  var L = [];
+  if(isEn()){
+    var num = (total>1 || state.settings.numberSingle) ? (idx+1)+". " : "";
+    var head = fmtWorkName(w.names); if(head) L.push(num+head);
+    w.announces.forEach(function(a){
+      var d = fmtD(a.d); if(!d) return;
+      var e1=clean(a.event), e2=clean(a.eventOrig);
+      var ev = e2 ? ", at "+e2 : (e1 ? ", at "+e1 : "");
+      L.push(annLabel(a)+": "+d+ev);
+    });
+    if(w.mode==="single"){ var r=fmtD(w.release); if(r) L.push("Release Date: "+r); }
+    else {
+      var s=fmtD(w.start), e=fmtD(w.end);
+      if(s){
+        var t = "Release Period: "+(e ? s+rangeSep()+e : "From "+s);
+        var ch = parseInt(w.chapters,10);
+        if(ch>0) t += e ? " ("+ch+" episode"+(ch===1?"":"s")+")" : " (planned "+ch+" episode"+(ch===1?"":"s")+")";
+        var fd = parseInt(w.firstDay,10);
+        if(fd>1) t += ", "+fd+" episodes at launch";
+        L.push(t);
+      }
+    }
+    var adds = w.addons.map(function(a){
+      var main = clean(a.en) || clean(a.orig) || clean(a.zh); if(!main) return "";
+      var names = [clean(a.orig)].filter(function(x,i,arr){ return x && x!==main && arr.indexOf(x)===i; });
+      var inner = [names.join(sepc()), a.type && a.type!=="other" ? addonTypeName(a.type) : ""].filter(Boolean).join(", ");
+      var prec = a.prec || "d";
+      var d = fmtDate(a.date, prec);
+      var prep = prec === "d" ? "on " : "in ";
+      return main+(inner?" ("+inner+")":"")+(d?", released "+prep+d:"");
+    }).filter(Boolean);
+    if(adds.length) L.push("Additional Content: "+adds.join("; "));
+    var pt = platformText(w); if(pt) L.push("Platforms: "+pt);
+    var gt = genreText(w); if(gt) L.push("Genre: "+gt);
+    var devs = w.devs.map(fmtCompany).filter(Boolean); if(devs.length) L.push("Developer: "+devs.join(", "));
+    var pubs = w.pubs.map(fmtCompany).filter(Boolean); if(pubs.length) L.push("Publisher: "+pubs.join(", "));
+    if(clean(w.devNote)) L.push("Development Note: "+clean(w.devNote));
+    var cr = w.creators.map(function(c){ var p=fmtPerson(c,false); return p ? (clean(c.role)?localizeRole(c.role)+": ":"")+p : ""; }).filter(Boolean);
+    if(cr.length) L.push("Key Staff: "+cr.join("; "));
+    var ca = w.cast.map(function(c){ return fmtPerson(c,true); }).filter(Boolean);
+    if(ca.length) L.push("Main Voice Cast: "+ca.join(", "));
+    w.custom.forEach(function(f){ if(clean(f.label)&&clean(f.value)) L.push(clean(f.label)+": "+clean(f.value)); });
+    var syn = clean(w.synopsis).replace(/\n+/g," "), end = buildEnding(w);
+    if(syn || end) L.push("Synopsis: "+[syn,end].filter(Boolean).join(" "));
+    return L.join("\n");
+  }
+  /* Chinese mode */
+  var numZ = (total>1 || state.settings.numberSingle) ? cnNum(idx+1)+"、" : "";
+  var headZ = fmtWorkName(w.names); if(headZ) L.push(numZ+headZ);
+  w.announces.forEach(function(a){
+    var d = fmtD(a.d); if(!d) return;
+    var ev="", e1=clean(a.event), e2=clean(a.eventOrig);
+    if(e1 && e2) ev = "，于“"+e1+"”（"+e2+"）"; else if(e1) ev = "，于“"+e1+"”"; else if(e2) ev = "，于"+e2;
+    L.push(annLabel(a)+"："+d+ev);
+  });
+  if(w.mode==="single"){ var rZ=fmtD(w.release); if(rZ) L.push("发售日期："+rZ); }
+  else {
+    var sZ=fmtD(w.start), eZ=fmtD(w.end);
+    if(sZ){
+      var tZ = "发行时间："+sZ+(eZ ? rangeSep()+eZ : "起");
+      var chZ = cnNum(w.chapters); if(chZ) tZ += (eZ?"，共":"，计划共")+chZ+"章";
+      var fdZ = parseInt(w.firstDay,10); if(fdZ>1) tZ += "（首日推出"+cnNum(fdZ,true)+"章）";
+      L.push(tZ);
+    }
+  }
+  var addsZ = w.addons.map(function(a){
+    var zh=clean(a.zh), names=[clean(a.orig),clean(a.en)].filter(function(x,i,arr){return x && x!==zh && arr.indexOf(x)===i;});
+    var main = zh ? "《"+zh+"》" : names.shift(); if(!main) return "";
+    var inner = [names.join(sepc()), a.type && a.type!=="other" ? addonTypeName(a.type) : ""].filter(Boolean).join("，");
+    var d = fmtDate(a.date, a.prec);
+    return main+(inner?"（"+inner+"）":"")+(d?"，"+d+"推出":"");
+  }).filter(Boolean);
+  if(addsZ.length) L.push("附加内容："+addsZ.join("；"));
+  var ptZ = platformText(w); if(ptZ) L.push("发行平台："+ptZ);
+  var gtZ = genreText(w); if(gtZ) L.push("游戏类型："+gtZ);
+  var devsZ = w.devs.map(fmtCompany).filter(Boolean); if(devsZ.length) L.push("开发商："+devsZ.join("、"));
+  var pubsZ = w.pubs.map(fmtCompany).filter(Boolean); if(pubsZ.length) L.push("发行商："+pubsZ.join("、"));
+  if(clean(w.devNote)) L.push("开发说明："+clean(w.devNote));
+  var crZ = w.creators.map(function(c){ var p=fmtPerson(c,false); return p ? localizeRole(c.role)+p : ""; }).filter(Boolean);
+  if(crZ.length) L.push("主要创作者："+crZ.join("；"));
+  var caZ = w.cast.map(function(c){ return fmtPerson(c,true); }).filter(Boolean);
+  if(caZ.length) L.push("主要配音："+caZ.join("、"));
+  w.custom.forEach(function(f){ if(clean(f.label)&&clean(f.value)) L.push(clean(f.label)+"："+clean(f.value)); });
+  var synZ = clean(w.synopsis).replace(/\n+/g,""), endZ = buildEnding(w);
+  if(synZ || endZ) L.push("剧情简介："+synZ+endZ);
+  return L.join("\n");
+}
+function seriesFieldText(f){
+  var label = f.label==="custom" ? clean(f.custom) : fieldLabelName(f.label);
+  if(!label) return "";
+  var v = COMPANY_KEYS.indexOf(f.label)>=0 ? (f.companies||[]).map(fmtCompany).filter(Boolean).join(isEn()?", ":"、") : clean(f.text);
+  return v ? label+(isEn()?": ":"：")+v : "";
+}
+function build(){
+  var st = state.settings, blocks = [];
+  var t = fmtTitle(st.title); if(t) blocks.push(t);
+  var meta = [];
+  st.seriesFields.forEach(function(f){ var x=seriesFieldText(f); if(x) meta.push(x); });
+  if(st.noteOn){
+    var dates = allDates(), anyNone = dates.some(function(d){ return d.mode==="none"; });
+    var n = st.notes.filter(function(x){ return x.on && clean(x.text) && (!x.tz || anyNone || !dates.length); }).map(function(x){ return clean(x.text).replace(/[。；;.]+$/,""); });
+    if(n.length) meta.push(isEn() ? "Notes: "+n.join("; ")+"." : "说明："+n.join("；")+"。");
+  }
+  if(meta.length) blocks.push(meta.join("\n"));
+  state.works.forEach(function(w,i){ var x=buildWork(w,i,state.works.length); if(x) blocks.push(x); });
+  return blocks.join("\n\n");
+}
+
+/* ================= Checks / Lint ================= */
+function countWords(text){
+  var t = clean(text);
+  return t ? t.split(/\s+/).length : 0;
+}
+function check(text){
+  var W = [], lim = parseInt(state.settings.limit,10)||0, len = Array.from(text).length;
+  var words = countWords(text);
+  if(isEn()){
+    if(lim && len>lim) W.push(["bad","Total length is "+len+" characters, exceeding the limit of "+lim+" by "+(len-lim)+" character"+(len-lim===1?"":"s")+"."]);
+    var stripped = text.replace(/\([^)]*\)/g,"");
+    if(/[，。、；：？！（）“”‘’]/.test(stripped)) W.push(["warn","Full-width CJK punctuation detected outside parentheses. Use standard English punctuation in body text."]);
+    if(/~/.test(text)) W.push(["warn","Half-width tilde (~) detected. Use an en dash (–) or \"to\" for date ranges."]);
+    state.works.forEach(function(w,i){
+      var name = clean(w.names.en) || ("Work "+(i+1));
+      if(!clean(w.names.en)) W.push(["bad",name+": Official English title is required."]);
+      if(!w.announces.some(function(a){ return hasDate(a.d); })) W.push(["warn",name+": No announcement date entered."]);
+      w.announces.concat([{d:w.release},{d:w.start},{d:w.end}]).forEach(function(a){
+        var d=a.d;
+        if(d && d.mode.indexOf("/")>0 && parseISO(d.odate) && !d.otime){
+          W.push(["warn",name+": A "+zoneName(d.mode)+" date has no time of day, so it was not converted to UTC."]);
+        }
+      });
+      if(w.mode==="single" && !hasDate(w.release)) W.push(["warn",name+": No release date entered."]);
+      if(w.mode==="episodic"){
+        if(!hasDate(w.start)) W.push(["warn",name+": No premiere episode date entered."]);
+        var s=parseISO(w.start.date), e=parseISO(w.end.date);
+        if(s && e && e.t<s.t) W.push(["bad",name+": Finale date is earlier than the premiere date."]);
+        if(hasDate(w.end) && !(parseInt(w.chapters,10)>0)) W.push(["warn",name+": Episode count is missing."]);
+      }
+      if(!platformText(w)) W.push(["warn",name+": No platforms selected."]);
+      var syn = clean(w.synopsis);
+      var hit = (syn+" "+buildEnding(w)).match(/\b(first-ever|first|earliest|sole|the only|only one)\b/gi);
+      if(hit){
+        var uniq = [];
+        hit.forEach(function(x){ var lx=x.toLowerCase(); if(uniq.indexOf(lx)<0) uniq.push(lx); });
+        W.push(["warn",name+": Synopsis/ending contains \""+uniq.join("\", \"")+"\". Confirm no counterexamples exist, or qualify the claim (e.g., \"first full-length\")."]);
+      }
+      if(w.multiEnding){
+        var eb = buildEnding(w);
+        if(!eb) W.push(["warn",name+": Multi-ending is checked, but the ending description is empty."]);
+        if(w.endMode==="branch"){
+          var sum = w.endItems.reduce(function(a,it){ return a+(parseInt(it.n,10)||1); },0);
+          var tot = parseInt(w.endTotal,10);
+          if(tot && w.endItems.length && sum!==tot) W.push(["warn",name+": Ending variation counts sum to "+sum+", which differs from total endings ("+tot+")."]);
+        }
+      }
+    });
+    if(!W.length) W.push(["ok","No formatting issues found. Please still verify factual details against official sources."]);
+    return {len:len,words:words,warns:W};
+  }
+  /* Chinese mode */
+  if(lim && len>lim) W.push(["bad","总字数 "+len+"，超过上限 "+lim+"，需删减 "+(len-lim)+" 字。"]);
+  var CJK = "[\\u3400-\\u9fff\\u3040-\\u30ff]";
+  if(new RegExp(CJK+"[,:;!?()]|[,:;!?()]"+CJK).test(text)) W.push(["warn","有半角标点（, : ; ! ? ( )）紧挨汉字。正文应使用全角标点；如果出现在官方名称里，可以忽略。"]);
+  if(/"/.test(text)) W.push(["warn","出现直引号 \"，中文正文应使用“ ”，嵌套用‘ ’。"]);
+  if(/~/.test(text)) W.push(["warn","出现半角波浪号 ~，起止范围请用一字线“—”。"]);
+  if(/\.{3}|。。。|…(?!…)/.test(text)) W.push(["warn","省略号应写作“……”。"]);
+  if(/星期天/.test(text)) W.push(["warn","正式文本写“星期日”，不写“星期天”。"]);
+  if(/\d年0\d月|月0\d日/.test(text)) W.push(["warn","日期中出现补零（如“08月”），汉字日期写法不补零。"]);
+  if(text.indexOf("～")>=0 && text.indexOf("—")>=0) W.push(["warn","同时出现“～”和“—”，起止符号应统一。"]);
+  state.works.forEach(function(w,i){
+    var name = clean(w.names.zh) ? "《"+clean(w.names.zh)+"》" : "第"+(i+1)+"部作品";
+    if(!clean(w.names.zh)) W.push(["bad",name+"：未填写简体中文作品名（必填）。"]);
+    if(!w.announces.some(function(a){ return hasDate(a.d); })) W.push(["warn",name+"：未填写公布日期。"]);
+    w.announces.concat([{d:w.release},{d:w.start},{d:w.end}]).forEach(function(a){
+      var d=a.d; if(d && d.mode.indexOf("/")>0 && parseISO(d.odate) && !d.otime) W.push(["warn",name+"：有一处"+zoneName(d.mode)+"未填时刻，因此没有换算北京时间。时差可能让日期变化，换算需要具体时刻。"]);
+    });
+    if(w.mode==="single" && !hasDate(w.release)) W.push(["warn",name+"：未填写发售日期。"]);
+    if(w.mode==="episodic"){
+      if(!hasDate(w.start)) W.push(["warn",name+"：未填写首章发行日期。"]);
+      var s=parseISO(w.start.date), e=parseISO(w.end.date);
+      if(s && e && e.t<s.t) W.push(["bad",name+"：末章日期早于首章日期。"]);
+      if(hasDate(w.end) && !cnNum(w.chapters)) W.push(["warn",name+"：未填写章数。"]);
+    }
+    if(!platformText(w)) W.push(["warn",name+"：未选择发行平台。"]);
+    var syn = clean(w.synopsis);
+    var hit = (syn+buildEnding(w)).match(/首部|首次|首款|首个|唯一|第一部|第一款|最早|史上/g);
+    if(hit) W.push(["warn",name+"：简介含“"+Array.from(new Set(hit)).join("”“")+"”，请确认没有反例，必要时加限定（如“首部完整篇幅”）。"]);
+    if(w.multiEnding){
+      var eb = buildEnding(w);
+      if(!eb) W.push(["warn",name+"：已勾选多结局，但结局说明为空。"]);
+      if(w.endMode==="branch"){
+        var sum = w.endItems.reduce(function(a,it){ return a+(parseInt(it.n,10)||1); },0);
+        var tot = parseInt(w.endTotal,10);
+        if(tot && w.endItems.length && sum!==tot) W.push(["warn",name+"：各组结局数之和为 "+sum+"，与结局总数 "+tot+" 不一致。"]);
+      }
+    }
+    if(/[•・]/.test(syn.replace(/（[^）]*）/g,""))) W.push(["warn",name+"：中文人名中的间隔号应为“·”，不用“•”或日文“・”。"]);
+  });
+  if(!W.length) W.push(["ok","未发现格式问题。事实内容仍需对照官方资料核实。"]);
+  return {len:len,words:words,warns:W};
+}
+
+/* ================= Form Helpers & Rendering ================= */
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+var uid=0; function nid(){ return "f"+(++uid); }
+function exLine(t){ return t ? '<p class="ex">'+t+'</p>' : ""; }
+function tf(path,label,val,ex,req,list){ var id=nid(); return '<div><label class="f" for="'+id+'"><span>'+label+(req?' <b>*</b>':'')+'</span><input type="text" id="'+id+'" data-bind="'+path+'" value="'+esc(val)+'"'+(list?' list="'+list+'"':'')+'></label>'+exLine(ex)+'</div>'; }
+function dfield(path,label,val){ var id=nid(); return '<label class="f" for="'+id+'"><span>'+label+'</span><input type="date" id="'+id+'" data-bind="'+path+'" value="'+esc(val)+'"></label>'; }
+function tfield(path,label,val){ var id=nid(); return '<label class="f" for="'+id+'"><span>'+label+'</span><input type="time" id="'+id+'" data-bind="'+path+'" value="'+esc(val)+'"></label>'; }
+function nf(path,label,val,ex,min,max){
+  var id=nid();
+  var lo = (min !== undefined ? min : 1);
+  var hi = (max !== undefined ? max : 99);
+  return '<div><label class="f" for="'+id+'"><span>'+label+'</span><input type="number" min="'+lo+'" max="'+hi+'" id="'+id+'" data-bind="'+path+'" value="'+esc(val)+'"></label>'+exLine(ex)+'</div>';
+}
+function ta(path,label,val){ var id=nid(); return '<label class="f" for="'+id+'"><span>'+label+'</span><textarea id="'+id+'" data-bind="'+path+'">'+esc(val)+'</textarea></label>'; }
+function sel(path,label,val,opts,rerender){ var id=nid(); return '<label class="f" for="'+id+'"><span>'+label+'</span><select id="'+id+'" data-bind="'+path+'"'+(rerender?' data-rerender="1"':'')+'>'+opts.map(function(o){ var v=Array.isArray(o)?o[0]:o, t=Array.isArray(o)?o[1]:o; return '<option value="'+esc(v)+'"'+(v===val?' selected':'')+'>'+esc(t)+'</option>'; }).join("")+'</select></label>'; }
+function cb(path,label,val,rerender){ var id=nid(); return '<label class="check" for="'+id+'"><input type="checkbox" id="'+id+'" data-bind="'+path+'"'+(val?' checked':'')+(rerender?' data-rerender="1"':'')+'><span>'+label+'</span></label>'; }
+function del(path,i,label){ return '<button type="button" class="small danger" data-del="'+path+'" data-i="'+i+'">'+(label||T("删除","Remove"))+'</button>'; }
+function add(path,label){ return '<button type="button" class="small" data-add="'+path+'">＋ '+label+'</button>'; }
+function rowhead(t,path,i){ return '<div class="rowhead"><span>'+t+'</span>'+del(path,i)+'</div>'; }
+
+function namesUI(path, n, kind){
+  var h = '<div class="grid">';
+  if(isEn()){
+    h += '<div>'+tf(path+".en","English Title (Official)",n.en,"Example: <em>"+(kind==="title"?"Monster Hunter":"Monster Hunter Wilds")+"</em> — keep official capitalization and punctuation.",kind!=="title")+'</div>';
+    h += '<div>'+sel(path+".origLang","Original Title Language",n.origLang,langOptions(),true);
+    if(n.origLang) h += tf(path+".orig","Original Title ("+langName(n.origLang)+")",n.orig,n.origLang==="ja"?"Example: <em>"+(kind==="title"?"モンスターハンター":"モンスターハンターワイルズ")+"</em> — leave blank if the official original title is already identical to English.":"Copy the official spelling verbatim.");
+    else h += '<p class="ex">Select \"None\" if the original release title is already in English.</p>';
+    h += '</div>';
+  } else {
+    h += '<div>'+tf(path+".zh","简体中文（中国大陆）",n.zh,"示例：<em>"+(kind==="title"?"怪物猎人":"怪物猎人 荒野")+"</em>　请照官方写法复制，不加书名号。",kind!=="title")+'</div>';
+    h += '<div>'+sel(path+".origLang","原始名称语言",n.origLang,langOptions(),true);
+    if(n.origLang) h += tf(path+".orig","原始名称（"+langName(n.origLang)+"）",n.orig,n.origLang==="ja"?"例：<em>"+(kind==="title"?"モンスターハンター":"モンスターハンターワイルズ")+"</em>　官方日文名就是英文字母时，可留空。":"请照官方写法复制。");
+    else h += '<p class="ex">原始名称就是中文或英文时，选“无”即可。</p>';
+    h += '</div>';
+    h += '<div>'+tf(path+".en","英文（官方写法）",n.en,"Example: <em>"+(kind==="title"?"Monster Hunter":"Monster Hunter Wilds")+"</em>　保留官方的大小写和标点。")+'</div>';
+  }
+  h += '</div>';
+  (n.extras||[]).forEach(function(x,j){
+    h += '<div class="row" style="margin-top:8px">'+rowhead(T("其他语言名称","Additional Language Title"),path+".extras",j)+'<div class="grid">'+tf(path+".extras."+j+".lang",T("语言","Language"),x.lang,T("例：<em>韩语</em>","Example: <em>Korean</em>"))+tf(path+".extras."+j+".name",T("名称","Title"),x.name,"")+'</div></div>';
+  });
+  h += '<div style="margin-top:6px">'+add(path+".extras",T("添加其他语言名称","Add another language title"))+'</div>';
+  h += '<p class="hint">'+T("原始名称与英文名相同时，成品中只出现一次。","Duplicate titles identical to the primary title are omitted automatically.")+'</p>';
+  return h;
+}
+function companyUI(path, c){
+  var h = '<div class="grid">';
+  if(isEn()){
+    h += '<div>'+tf(path+".en","Company Name (English)",c.en,"Example: <em>Konami Digital Entertainment</em>")+'</div>';
+    h += '<div>'+tf(path+".orig","Original / Legal Name (Optional)",c.orig,"Example: <em>株式会社コナミデジタルエンタテインメント</em>")+'</div>';
+  } else {
+    h += '<div>'+tf(path+".zh","简体中文名（没有可留空）",c.zh,"示例：<em>科乐美数字娱乐</em>")+'</div>';
+    h += '<div>'+tf(path+".orig","原文名或法定全称",c.orig,"例：<em>株式会社コナミデジタルエンタテインメント</em>")+'</div>';
+    h += '<div>'+tf(path+".en","英文名",c.en,"Example: <em>Konami Digital Entertainment</em>")+'</div>';
+  }
+  h += '</div><div class="grid" style="margin-top:8px">';
+  h += '<div>'+tf(path+".region",T("国家或地区（可输入筛选）","Country / Region"),c.region,T("例：<em>日本</em>、<em>中国香港</em>。不填则不输出。","Example: <em>Japan</em>, <em>Hong Kong, China</em>. Leave blank to omit."),false,"dl-regions")+'</div>';
+  h += '<div>'+tf(path+".city",T("城市（可选）","City (Optional)"),c.city,T("例：<em>格拉斯哥</em>","Example: <em>Glasgow</em>"))+'</div>';
+  h += '</div>';
+  (c.events||[]).forEach(function(e,j){
+    var q=path+".events."+j;
+    var evOpts = EVENT_TYPES.map(function(x){ return [x[0], isEn()?x[2]:x[1]]; });
+    var precOpts = isEn() ? [["y","Year"],["m","Month & Year"],["d","Full Date"]] : [["y","年"],["m","年月"],["d","年月日"]];
+    h += '<div class="row" style="margin-top:8px">'+rowhead(T("公司变动","Company History"),path+".events",j)+'<div class="grid">'+sel(q+".type",T("事件","Event"),e.type,evOpts,true)+sel(q+".prec",T("日期精度","Date Precision"),e.prec||"m",precOpts)+dfield(q+".date",T("日期","Date"),e.date);
+    if(e.type==="custom") h += tf(q+".text",T("内容","Details"),e.text,"");
+    else if(e.type!=="closed" && e.type!=="bankrupt"){
+      var lblMap = isEn() ? {rename:"Previous Name",acquired:"Acquired By",merge:"Merged With",restructure:"New Name (Optional)"} : {rename:"原名称",acquired:"收购方",merge:"合并方",restructure:"重组后名称（可选）"};
+      h += tf(q+".name",lblMap[e.type]||T("相关名称","Related Name"),e.name,"");
+    }
+    h += '</div>';
+    if(e.type==="bankrupt") h += '<p class="hint">'+T("仅在有正式破产法律程序时使用；多数工作室停止运营，应选“关闭”。","Use only for formal bankruptcy filings; for most studio shutdowns, select \"Closed\".")+'</p>';
+    h += '</div>';
+  });
+  h += '<div style="margin-top:6px">'+add(path+".events",T("添加公司变动（更名、收购等，可选）","Add company event (rename, acquisition, etc.)"))+'</div>';
+  return h;
+}
+function zoneOptions(allowNone){
+  var o = [];
+  if(isEn()){
+    o.push(["utc","UTC (Coordinated Universal Time)"]);
+    if(allowNone) o.push(["none","No time zone (use Notes convention)"]);
+    ZONES.forEach(function(z){ o.push([z[0], z[3]+" ("+z[4]+")"]); });
+  } else {
+    o.push(["bj","北京时间"]);
+    if(allowNone) o.push(["none","不标注时区（按“说明”中的口径）"]);
+    ZONES.forEach(function(z){ if(z[0]!==BJ) o.push([z[0], z[1]+"（"+z[2]+"）"]); });
+  }
+  return o;
+}
+function dateUI(path, d, label, allowNone){
+  var h = '<div>';
+  h += '<div class="grid">'+sel(path+".mode",label+T("：官方时区"," — Time Zone"),d.mode,zoneOptions(allowNone),true)+'</div>';
+  if(d.mode==="bj" || d.mode==="utc" || d.mode==="none"){
+    var dlbl = d.mode==="bj" ? T("北京时间日期","Beijing Time Date") : (d.mode==="utc" ? T("UTC日期","UTC Date") : T("日期","Date"));
+    h += '<div class="grid" style="margin-top:8px">'+dfield(path+".date",dlbl,d.date)+(d.showTime?tfield(path+".time",T("时刻","Time"),d.time):"")+'</div>';
+  } else {
+    var refLbl = isEn() ? "UTC Date" : "北京时间日期";
+    h += '<div class="conv" style="margin-top:8px">';
+    h += '<div class="side">'+dfield(path+".odate",zoneName(d.mode)+T("日期"," Date"),d.odate)+tfield(path+".otime",T("时刻","Time"),d.otime)+'</div>';
+    h += '<div class="side">'+dfield(path+".date",refLbl,d.date)+tfield(path+".time",T("时刻","Time"),d.time)+'</div>';
+    h += '<p class="cap">'+T("两边填任意一边，另一边自动换算；夏令时会自动判断。","Fill either side to auto-convert; DST is detected automatically. ")+'<span class="offinfo" data-offinfo="'+path+'">'+esc(offsetLabel(d.mode,d.odate,d.otime))+'</span></p>';
+    h += '</div>';
+  }
+  h += '<div style="margin-top:6px">'+cb(path+".showTime",T("在成品中显示时刻","Include time of day in output"),d.showTime,true)+'</div>';
+  h += '</div>';
+  return h;
+}
+function genreUI(i, w){
+  var p = "works."+i, h = '';
+  GLOSSARY.forEach(function(g){
+    h += '<h4>'+esc(isEn()?g.g:g.gz)+'</h4><div class="chips">';
+    g.items.forEach(function(it){
+      if(it.aliasOnly) return;
+      var id=nid();
+      var nm = isEn() ? it.enName : it.name;
+      var ab = it.abbr && (!isEn() || nm !== it.abbr) ? (isEn()?" ("+it.abbr+")":"（"+it.abbr+"）") : "";
+      h += '<label for="'+id+'"><input type="checkbox" id="'+id+'" data-genre="'+i+'" value="'+it.id+'"'+(w.genres.indexOf(it.id)>=0?' checked':'')+'>'+esc(nm)+esc(ab)+'</label><button type="button" class="q" data-help="'+it.id+'" data-w="'+i+'" aria-label="'+esc(T("查看“"+nm+"”的说明","Show info for "+nm))+'">?</button>';
+    });
+    h += '</div>';
+  });
+  h += '<div class="helpbox" id="help-'+i+'" hidden></div>';
+  h += '<div class="grid two" style="margin-top:8px">'+tf(p+".genreExtra",T("其他类型（用顿号分隔）","Other Genres (comma-separated)"),w.genreExtra,T("例：<em>卡牌构筑</em>","Example: <em>Deckbuilder</em>"));
+  var al = [["",T("不加别称","No alias")]];
+  w.genres.forEach(function(gid){
+    var it=GENRE_INDEX[gid];
+    (it&&it.alias||[]).forEach(function(ak){
+      var def = ALIAS_DEFS[ak];
+      if(!def) return;
+      if(!al.some(function(x){return x[0]===ak;})){
+        al.push([ak, (isEn()?def.en:def.zh) + (def.formal?"":T("（非正式）"," (informal)"))]);
+      }
+    });
+  });
+  if(w.genres.indexOf("epadv")>=0 && !al.some(function(x){return x[0]==="interactive_movie";})){
+    al.push(["interactive_movie", isEn()?"Interactive Movie":"互动电影"]);
+  }
+  al.push(["__custom",T("自定义别称","Custom alias")]);
+  h += sel(p+".alias",T("常见别称（随所选类型变化）","Common Alias (based on selected genres)"),w.alias,al,true)+'</div>';
+  if(w.alias==="__custom") h += '<div style="margin-top:8px">'+tf(p+".aliasCustom",T("自定义别称","Custom Alias"),w.aliasCustom,"")+'</div>';
+  h += '<p class="hint">'+T("多个类型按页面顺序以顿号连接。不确定选哪个时，点“?”查看说明，或查阅页面底部的“游戏类型小百科”。","Selected genres appear in list order. Click \"?\" or browse the Game Genre Glossary below for definitions.")+'</p>';
+  return h;
+}
+function endingUI(i, w){
+  var p="works."+i, h='';
+  h += '<div style="margin-top:8px">'+cb(p+".multiEnding",T("本作有多个结局，或人物命运随选择变化","Multiple endings or choice-driven character fates"),w.multiEnding,true)+'</div>';
+  if(!w.multiEnding) return h;
+  var modeOpts = isEn()
+    ? [["manual","Freeform text"],["branch","Structured: Branching endings (N total)"],["detail","Structured: Fixed ending, variable details"],["count","Structured: Count only (spoiler-light)"]]
+    : [["manual","手动填写"],["branch","格式化：分支结局（共N种）"],["detail","格式化：主线固定，细节随选择变化"],["count","格式化：只写结局数量（少剧透）"]];
+  var numOpts = isEn()
+    ? [["circle","① ② ③"],["paren","(1) (2) (3) (recommended)"],["yishi","First, Second, Third…"]]
+    : [["circle","①②③（默认）"],["paren","（1）（2）（3）（更正式）"],["yishi","一是……二是……（适合两三项）"]];
+  h += '<div class="grid two" style="margin-top:8px">'+sel(p+".endMode",T("结局写法","Ending Format"),w.endMode,modeOpts,true);
+  if(w.endMode==="branch"||w.endMode==="detail") h += sel(p+".endNumbering",T("编号格式","Numbering Style"),w.endNumbering,numOpts);
+  h += '</div>';
+  if(w.endMode==="manual"){
+    h += '<div style="margin-top:8px">'+ta(p+".endingText",T("结局说明（接在简介末尾输出）","Ending Note (appended to synopsis)"),w.endingText)+'</div>';
+    if(isEn()){
+      h += '<div class="tipbox"><b>Examples</b><ul><li>There are five endings in total: Clementine can travel with Kenny, go with Jane, or head out alone, with AJ staying by her side.</li><li>St. Amelia\'s ultimate fate depends on the player\'s actions and choices.</li><li>The game features 5 endings, most of which require New Game+ or subsequent playthroughs.</li></ul></div>';
+    } else {
+      h += '<div class="tipbox"><b>案例</b><ul><li>共五种结局：克莱曼婷可与肯尼同行、与简同行或独自上路，但AJ始终在她身边。</li><li>圣阿米莉亚的最终结局取决于玩家的行动与选择。</li><li>本作共有五个结局，其中多数需在二周目及以后达成。</li></ul></div>';
+    }
+  }
+  if(w.endMode==="branch"){
+    h += '<div class="grid" style="margin-top:8px">'+nf(p+".endTotal",T("结局总数","Total Endings"),w.endTotal,"")+'<div style="display:flex;align-items:flex-end"><button type="button" class="small" data-genend="'+i+'">'+T("按总数生成填写组","Generate groups from total")+'</button></div></div>';
+    w.endItems.forEach(function(it,j){
+      var q=p+".endItems."+j;
+      h += '<div class="row" style="margin-top:8px">'+rowhead(T("第"+(j+1)+"组","Group "+(j+1)),p+".endItems",j)+'<div class="grid">'+tf(q+".name",T("结局名称（可选）","Ending Name (Optional)"),it.name,T("有官方名称时填写，例：<em>真结局</em>","Example: <em>True Ending</em>"))+tf(q+".cond",T("达成条件（可选）","Unlock Condition (Optional)"),it.cond,T("例：<em>二周目及以后</em>","Example: <em>New Game+</em>"))+nf(q+".n",T("本组包含的结局数","Variations in Group"),it.n||"1",T("同一分支下有几个变体就填几；默认1","Number of variations under this branch (default 1)"))+'</div>';
+      h += tf(q+".content",T("结局内容（必填）","Ending Summary (Required)"),it.content,T("建议写法：先写结局走向，再写关键人物去留，不写具体台词和细节。例：<em>与肯尼同行，或留在惠灵顿与肯尼分别</em>","Focus on outcome and key characters; avoid minor dialogue. Example: <em>stay with Kenny or remain at Wellington</em>"));
+      h += '</div>';
+    });
+    h += add(p+".endItems",T("添加一组","Add group"));
+  }
+  if(w.endMode==="detail"){
+    w.endDetail.forEach(function(x,j){ h += '<div class="row" style="margin-top:8px">'+rowhead(T("第"+(j+1)+"项","Item "+(j+1)),p+".endDetail",j)+tf(p+".endDetail."+j+".text",T("随选择变化的内容","Variable Detail"),x.text,T("例：<em>是否由克莱曼婷亲手结束李的生命</em>","Example: <em>whether Clementine ends Lee's life herself</em>"))+'</div>'; });
+    h += add(p+".endDetail",T("添加一项","Add item"));
+  }
+  if(w.endMode==="count"){
+    h += '<div class="grid two" style="margin-top:8px">'+nf(p+".endTotal",T("结局总数","Total Endings"),w.endTotal,"")+tf(p+".endCountNote",T("补充（可选）","Note (Optional)"),w.endCountNote,T("例：<em>其中多数需在二周目及以后达成</em>","Example: <em>most of which require New Game+ or subsequent playthroughs</em>"))+'</div>';
+  }
+  if(w.endMode!=="manual"){
+    h += '<div style="margin-top:8px">'+tf(p+".endCommon",T("各结局的共同点（可选）","Common Across All Endings (Optional)"),w.endCommon,T("写所有结局都成立的事实。例：<em>各结局中AJ均在克莱曼婷身边。</em>","State facts true in every ending. Example: <em>AJ stays with Clementine in every ending.</em>"))+'</div>';
+  }
+  h += '<p class="endcount" data-endcount="'+i+'"></p>';
+  return h;
+}
+function synTipsHTML(){
+  if(isEn()){
+    return '<div class="tipbox"><b>Recommended Order</b><ol><li>Positioning: sequel, spin-off, standalone entry, etc.</li><li>Era and setting</li><li>Protagonist and inciting incident</li><li>Key characters and core conflict</li></ol>Summarize only what holds true across all routes; place choice-dependent outcomes in the ending note below.</div>'+
+    '<details class="sub"><summary>Writing Guidelines (English)</summary><div class="tipbox"><ul>'+
+    '<li><b>Punctuation</b>: Use standard ASCII punctuation, straight or curly quotation marks consistently, and an en dash (–) for ranges.</li>'+
+    '<li><b>Names</b>: Give a character\'s full name (with original script in parentheses if helpful) on first mention, then use one consistent name thereafter.</li>'+
+    '<li><b>Acronyms</b>: Spell out abbreviations on first use, e.g., <em>downloadable content (DLC)</em>, <em>cathode-ray television (CRTV)</em>.</li>'+
+    '<li><b>Avoid unverified superlatives</b>: Double-check claims like \"first,\" \"only,\" or \"earliest\" before writing; qualify if needed (e.g., \"first full-length\").</li>'+
+    '<li><b>Tone</b>: Keep it factual and concise; avoid subjective promotional praise.</li>'+
+    '</ul></div></details>';
+  }
+  return '<div class="tipbox"><b>建议顺序</b><ol><li>作品定位：系列第几作、外传、独立新作等</li><li>时代与舞台</li><li>主角身份与故事起因</li><li>关键人物与核心冲突</li></ol>只写各结局共有的情节；会随选择变化的内容，放到下方的结局说明里。</div>'+
+  '<details class="sub"><summary>书写说明（简体中文）</summary><div class="tipbox"><ul>'+
+  '<li><b>标点</b>：一律用全角，即，。、；：？！“”‘’（）《》……——。引号嵌套：外层“ ”，内层‘ ’；书名号嵌套：外层《》，内层〈〉。</li>'+
+  '<li><b>人名</b>：外国人名的名与姓之间用间隔号“·”，如“李·埃弗雷特”；日本、中国人名直接写汉字，不加间隔号。第一次出现写“中文名（原名）”，之后固定用同一个中文称呼，不混用简称。</li>'+
+  '<li><b>中文夹英文、数字</b>：正文中汉字与英文、数字之间不加空格，如“玩家可操作3名角色”“使用CRTV探知线索”；英文词组内部保留原有空格，如“New Frontier”。作品名、公司名照官方写法，官方有空格就保留。</li>'+
+  '<li><b>数字</b>：年份、日期、计量用阿拉伯数字，如“1996年”“20世纪60年代”；概数和固定说法用汉字，如“三四个”“一周目”。</li>'+
+  '<li><b>英文缩写</b>：第一次出现时，最好先写中文全称，再在括号里写缩写，如“可下载内容（DLC）”。</li>'+
+  '<li><b>避免</b>：“首部”“首次”“唯一”这类说法，写之前先确认没有反例；不写诠释性的评价，如“罪责羁绊”。</li>'+
+  '</ul></div></details>';
+}
+
+function workHeadingText(w, i){
+  if(isEn()) return (i+1)+". "+(clean(w.names.en) || clean(w.names.zh) || "Untitled Work");
+  return cnNum(i+1)+"、"+(clean(w.names.zh) || clean(w.names.en) || "未命名作品");
+}
+
+function render(){
+  uid=0;
+  var st = state.settings, h = [];
+  var sfxOpts = SUFFIX_OPTS.map(function(x){ return [x[0], isEn()?x[2]:x[1]]; });
+  var fldOpts = COMPANY_LABELS.concat(TEXT_LABELS).map(function(x){ return [x[0], isEn()?x[2]:x[1]]; });
+  var rangeOpts = isEn() ? [["dash","En dash “–” (recommended)"],["alt","Word “to”"]] : [["dash","一字线“—”（国标优先，推荐）"],["alt","浪纹线“～”"]];
+  var modeOpts = isEn() ? [["single","Single release"],["episodic","Episodic release"]] : [["single","一次性发售"],["episodic","分章发行"]];
+  var annOpts = ANN_TYPES.map(function(x){ return [x[0], isEn()?x[2]:x[1]]; });
+  var addonOpts = ADDON_TYPES.map(function(x){ return [x[0], isEn()?x[2]:x[1]]; });
+  var precOpts = isEn() ? [["d","Full Date"],["m","Month & Year"],["y","Year"]] : [["d","年月日"],["m","年月"],["y","年"]];
+
+  h.push('<details class="card" open><summary>'+T("整体设置","General Settings")+'<span class="badge">'+T("标题、共用字段、说明、字数上限","Title, shared fields, notes, length limit")+'</span></summary>');
+  h.push('<h3>'+T("系列或合集标题（可留空）","Series / Collection Title (Optional)")+'</h3><div class="grid">'+tf("settings.title.prefix",T("前缀（可选）","Prefix (Optional)"),st.title.prefix,T("例：<em>Telltale</em>　用来区分同名系列，如不同厂商的同名作品。","Example: <em>Telltale's</em> — distinguishes series sharing the same title."))+sel("settings.title.suffix",T("后缀","Suffix"),st.title.suffix,sfxOpts)+'</div>');
+  h.push('<div style="margin-top:8px">'+namesUI("settings.title",st.title,"title")+'</div>');
+  h.push('<h3>'+T("系列共用字段（显示在标题下方）","Shared Series Fields (shown below title)")+'</h3>');
+  st.seriesFields.forEach(function(f,i){
+    var q="settings.seriesFields."+i;
+    h.push('<div class="row">'+rowhead(T("共用字段","Shared Field"),"settings.seriesFields",i)+'<div class="grid">'+sel(q+".label",T("字段名","Field"),f.label,fldOpts,true)+(f.label==="custom"?tf(q+".custom",T("自定义字段名","Custom Field Label"),f.custom,T("例：<em>分级</em>","Example: <em>Rating</em>")):"")+'</div>');
+    if(COMPANY_KEYS.indexOf(f.label)>=0){
+      (f.companies||[]).forEach(function(c,j){ h.push('<div class="row" style="margin-top:8px">'+rowhead(T("公司","Company"),q+".companies",j)+companyUI(q+".companies."+j,c)+'</div>'); });
+      h.push('<div>'+add(q+".companies",T("添加公司","Add company"))+'</div>');
+    } else {
+      h.push(tf(q+".text",T("内容","Value"),f.text,f.label==="genre"?T("例：<em>章节式图形冒险（常称“互动电影”）</em>","Example: <em>Episodic graphic adventure (commonly called \"interactive movie\")</em>"):""));
+    }
+    h.push('</div>');
+  });
+  h.push(add("settings.seriesFields",T("添加共用字段","Add shared field")));
+  h.push('<h3>'+T("说明段落","Notes Section")+'</h3>'+cb("settings.noteOn",T("输出“说明：……”段落","Include \"Notes: ...\" block"),st.noteOn));
+  st.notes.forEach(function(n,i){
+    h.push('<div class="check" style="margin-top:6px"><input type="checkbox" aria-label="'+T("启用此条说明","Enable this note")+'" data-bind="settings.notes.'+i+'.on"'+(n.on?' checked':'')+'><input type="text" aria-label="'+T("说明内容","Note text")+'" data-bind="settings.notes.'+i+'.text" value="'+esc(n.text)+'">'+del("settings.notes",i)+'</div>'+(n.tz?'<p class="hint" style="margin-left:24px">'+T("时区条目：所有日期都已标注时区（北京时间或官方时区）时，这一条自动不输出。","Time-zone note: automatically hidden when every date already specifies a time zone.")+'</p>':''));
+  });
+  h.push('<div style="margin-top:6px">'+add("settings.notes",T("添加说明条目","Add note"))+'</div>');
+  h.push('<h3>'+T("格式选项","Formatting Options")+'</h3><div class="grid">'+nf("settings.limit",T("字数上限（含标点、空格、换行，0为不限）","Character Limit (incl. punctuation & spaces; 0 = none)"),st.limit,"",0,99999)+sel("settings.range",T("日期起止符号","Date Range Separator"),st.range,rangeOpts)+'</div>');
+  h.push('<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">'+cb("settings.sepSpace",T("多语言名称之间的“/”两侧加空格","Add spaces around \"/\" between multilingual titles"),st.sepSpace)+cb("settings.numberSingle",T("只有一部作品时也加“一、”编号","Number heading even when there is only one work"),st.numberSingle)+'</div>');
+  h.push('</details>');
+
+  state.works.forEach(function(w,i){
+    var p="works."+i;
+    h.push('<details class="card" open><summary>'+esc(workHeadingText(w,i))+'<span class="workhead"><button type="button" class="small" data-move="'+i+'" data-dir="-1">'+T("上移","Move Up")+'</button><button type="button" class="small" data-move="'+i+'" data-dir="1">'+T("下移","Move Down")+'</button><button type="button" class="small danger" data-del="works" data-i="'+i+'">'+T("删除作品","Remove Work")+'</button></span></summary>');
+    h.push('<h3>'+T("作品名称","Work Title")+'</h3>'+namesUI(p+".names",w.names,"work"));
+
+    h.push('<h3>'+T("公布","Announcements")+'</h3>');
+    w.announces.forEach(function(a,j){
+      var q=p+".announces."+j;
+      h.push('<div class="row">'+rowhead(T("公布节点","Announcement"),p+".announces",j)+'<div class="grid">'+sel(q+".type",T("类别","Type"),a.type,annOpts,true)+(a.type==="custom"?tf(q+".custom",T("自定义类别名","Custom Label"),a.custom,T("例：<em>实机演示公布</em>","Example: <em>Gameplay Reveal</em>")):"")+(isEn()?tf(q+".eventOrig","Event Name (Optional)",a.eventOrig,"Example: <em>SILENT HILL Transmission</em>"):tf(q+".event","活动中文名（可选）",a.event,"例：<em>寂静岭发布会</em>")+tf(q+".eventOrig","活动原名（可选）",a.eventOrig,"例：<em>SILENT HILL Transmission</em>"))+'</div>'+dateUI(q+".d",a.d,T("日期","Date"),true)+'</div>');
+    });
+    h.push(add(p+".announces",T("添加公布节点","Add announcement")));
+    h.push('<p class="hint">'+T("官方公布通常给出当地时间，选择对应时区后填入官方时间，工具会换算出北京时间。只知道北京时间时，保持“北京时间”即可。","Pick the official announcement time zone to auto-convert to UTC. If only UTC is known, keep UTC selected.")+'</p>');
+
+    h.push('<h3>'+T("发行","Release")+'</h3><div class="grid">'+sel(p+".mode",T("发行方式","Release Model"),w.mode,modeOpts,true)+'</div>');
+    h.push('<p class="hint">'+T("发售日一般是各地区的当地日期，默认不换算；只有官方宣布“全球同一时刻解锁”时，才选择时区换算。","Release dates are usually regional calendar dates and do not need conversion unless a simultaneous global unlock time is announced.")+'</p>');
+    if(w.mode==="single") h.push('<div style="margin-top:8px">'+dateUI(p+".release",w.release,T("发售日期","Release Date"),true)+'</div>');
+    else {
+      h.push('<div class="row" style="margin-top:8px"><div class="rowhead"><span>'+T("首章","Premiere Episode")+'</span></div>'+dateUI(p+".start",w.start,T("首章发行日期","Premiere Date"),true)+'</div>');
+      h.push('<div class="row"><div class="rowhead"><span>'+T("末章（未完结可留空）","Finale Episode (leave blank if ongoing)")+'</span></div>'+dateUI(p+".end",w.end,T("末章发行日期","Finale Date"),true)+'</div>');
+      h.push('<div class="grid">'+nf(p+".chapters",T("总章数","Total Episodes"),w.chapters,"")+nf(p+".firstDay",T("首日推出章数（多于一章时填写）","Episodes at Launch (if > 1)"),w.firstDay,"")+'</div>');
+    }
+
+    h.push('<h3>'+T("附加内容（DLC，可选）","Additional Content / DLC (Optional)")+'</h3>');
+    w.addons.forEach(function(a,j){
+      var q=p+".addons."+j;
+      h.push('<div class="row">'+rowhead(T("附加内容","Additional Content"),p+".addons",j)+'<div class="grid">'+sel(q+".type",T("类型","Type"),a.type||"other",addonOpts)+(isEn()?tf(q+".en","Title (English)",a.en,"Example: <em>400 Days</em>")+tf(q+".orig","Original Title (Optional)",a.orig,""):tf(q+".zh","简体中文名",a.zh,"示例：<em>400天</em>")+tf(q+".orig","原始名称（非中英文时）",a.orig,"")+tf(q+".en","英文名",a.en,"Example: <em>400 Days</em>"))+'</div><div class="grid" style="margin-top:8px">'+sel(q+".prec",T("日期精度","Date Precision"),a.prec||"d",precOpts)+dfield(q+".date",T("推出日期（当地日期）","Release Date (local)"),a.date)+'</div></div>');
+    });
+    h.push(add(p+".addons",T("添加附加内容","Add DLC / expansion")));
+
+    h.push('<h3>'+T("发行平台","Platforms")+'</h3><div class="plats">');
+    PLATFORMS.forEach(function(pl){ var id=nid(); h.push('<label for="'+id+'"><input type="checkbox" id="'+id+'" data-plat="'+i+'" value="'+esc(pl)+'"'+(w.platforms.indexOf(pl)>=0?' checked':'')+'>'+esc(pl)+'</label>'); });
+    h.push('</div><div class="grid two" style="margin-top:8px">'+tf(p+".platformExtra",T("其他平台（用顿号分隔）","Other Platforms (comma-separated)"),w.platformExtra,T("例：<em>Ouya、Kindle Fire</em>","Example: <em>Ouya, Kindle Fire</em>"))+tf(p+".platformOverride",T("整行替换（填写后忽略上方勾选）","Override Line (ignores checkboxes above)"),w.platformOverride,T("例：<em>同第一季，但无PS Vita版</em>","Example: <em>Same as Season One, excluding PS Vita</em>"))+'</div>');
+    h.push('<p class="hint">'+T("勾选的平台按“PC→主机→掌机→移动端”的顺序输出，以顿号连接。","Selected platforms output in PC → console → handheld → mobile order.")+'</p>');
+
+    h.push('<h3>'+T("游戏类型（可多选）","Genre (multi-select)")+'</h3>'+genreUI(i,w));
+
+    h.push('<h3>'+T("开发商","Developer")+'</h3>');
+    w.devs.forEach(function(c,j){ h.push('<div class="row">'+rowhead(T("开发商","Developer"),p+".devs",j)+companyUI(p+".devs."+j,c)+'</div>'); });
+    h.push(add(p+".devs",T("添加开发商","Add developer")));
+    h.push('<h3>'+T("发行商","Publisher")+'</h3>');
+    w.pubs.forEach(function(c,j){ h.push('<div class="row">'+rowhead(T("发行商","Publisher"),p+".pubs",j)+companyUI(p+".pubs."+j,c)+'</div>'); });
+    h.push(add(p+".pubs",T("添加发行商","Add publisher")));
+    h.push('<p class="hint">'+T("发行商写实际负责发行的公司，不写控股母公司。没有中文名时，以英文名作为主名。","List the actual publishing entity, not parent holding companies.")+'</p>');
+    h.push('<div style="margin-top:10px">'+tf(p+".devNote",T("开发说明（仅在开发商变更、开发中断、外包接手时填写）","Development Note (studio changes, handoffs, etc.)"),w.devNote,T("例：<em>Telltale于2018年9月大规模裁员，后两章由Skybound Games联合原团队成员完成</em>","Example: <em>Following Telltale's September 2018 layoffs, the final two episodes were completed by Skybound Games with original team members.</em>"))+'</div>');
+
+    h.push('<h3>'+T("主要创作者（可选）","Key Staff (Optional)")+'</h3>');
+    w.creators.forEach(function(c,j){
+      var q=p+".creators."+j;
+      h.push('<div class="row">'+rowhead(T("创作者","Staff Member"),p+".creators",j)+'<div class="grid">'+tf(q+".role",T("职务（可输入筛选）","Role"),c.role,T("例：<em>编剧</em>","Example: <em>Writer</em>"),false,"dl-roles")+(isEn()?tf(q+".en","Name (English)",c.en,"Example: <em>Ryukishi07</em>")+tf(q+".orig","Original Name (Optional)",c.orig,"Example: <em>竜騎士07</em>"):tf(q+".zh","简体中文名",c.zh,"示例：<em>龙骑士07</em>")+tf(q+".orig","原文名",c.orig,"例：<em>竜騎士07</em>")+tf(q+".en","英文名",c.en,"Example: <em>Ryukishi07</em>"))+'</div></div>');
+    });
+    h.push(add(p+".creators",T("添加创作者","Add staff member")));
+    h.push('<h3>'+T("主要配音（可选）","Main Voice Cast (Optional)")+'</h3>');
+    w.cast.forEach(function(c,j){
+      var q=p+".cast."+j;
+      h.push('<div class="row">'+rowhead(T("配音","Voice Actor"),p+".cast",j)+'<div class="grid">'+(isEn()?tf(q+".en","Actor Name (English)",c.en,"Example: <em>Terry O'Quinn</em>")+tf(q+".orig","Original Name (Optional)",c.orig,""):tf(q+".zh","演员简体中文名",c.zh,"示例：<em>特里·奥奎因</em>")+tf(q+".orig","演员原文名",c.orig,"")+tf(q+".en","演员英文名",c.en,"Example: <em>Terry O'Quinn</em>"))+tf(q+".role",T("饰演角色（中文）","Character Role"),c.role,T("例：<em>理查德</em>","Example: <em>Richard</em>"))+'</div></div>');
+    });
+    h.push(add(p+".cast",T("添加配音","Add voice actor")));
+    h.push('<h3>'+T("其他字段（可选）","Custom Fields (Optional)")+'</h3>');
+    w.custom.forEach(function(f,j){ var q=p+".custom."+j; h.push('<div class="row">'+rowhead(T("其他字段","Custom Field"),p+".custom",j)+'<div class="grid">'+tf(q+".label",T("字段名","Label"),f.label,T("例：<em>分级</em>","Example: <em>Rating</em>"))+tf(q+".value",T("内容","Value"),f.value,"")+'</div></div>'); });
+    h.push(add(p+".custom",T("添加字段","Add field")));
+
+    h.push('<h3>'+T("剧情","Story")+'</h3>'+synTipsHTML()+'<div style="margin-top:8px">'+ta(p+".synopsis",T("剧情简介","Synopsis"),w.synopsis)+'</div>');
+    h.push(endingUI(i,w));
+    h.push('</details>');
+  });
+  h.push('<button type="button" id="btn-add2">＋ '+T("新增作品","Add Work")+'</button>');
+  document.getElementById("form").innerHTML = h.join("");
+  document.getElementById("btn-add2").onclick = addWork;
+  updateEndCounts();
+}
+
+/* ================= Static Shell Translation ================= */
+function updateStaticUI(){
+  document.documentElement.lang = isEn() ? "en" : "zh-CN";
+  document.title = T("游戏资料条目生成器","Game Data Entry Generator");
+  document.getElementById("hdr-title").textContent = T("游戏资料条目生成器","Game Data Entry Generator");
+  document.getElementById("hdr-desc").textContent = T(
+    "逐项填写或选择，点击“完成”，右侧即生成格式统一、可直接复制的纯文本条目。名称类内容请从官网或百科复制官方写法；星期、时区换算、编号、标点由工具自动处理。填写内容自动保存在本浏览器中。",
+    "Fill out each section and click \"Generate\" to produce a clean, copy-ready plain-text entry on the right. Copy official spellings for titles and names; weekdays, UTC time-zone conversions, numbering, and punctuation are handled automatically. Drafts auto-save in your browser."
+  );
+  Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function(btn){
+    btn.setAttribute("aria-pressed", btn.dataset.lang === lang ? "true" : "false");
+  });
+  document.getElementById("btn-add").textContent = "＋ " + T("新增作品","Add Work");
+  document.getElementById("btn-ex-twd").textContent = T("示例：行尸走肉","Example: The Walking Dead");
+  document.getElementById("btn-ex-sh").textContent = T("示例：寂静岭","Example: SILENT HILL");
+  document.getElementById("btn-export").textContent = T("导出数据","Export JSON");
+  document.getElementById("btn-import").textContent = T("导入数据","Import JSON");
+  document.getElementById("btn-clear").textContent = T("清空全部","Clear All");
+  document.getElementById("out-aside").setAttribute("aria-label", T("成品","Output"));
+  document.getElementById("out-title").textContent = T("成品","Output");
+  document.getElementById("btn-done").textContent = T("完成","Generate");
+  document.getElementById("btn-copy").textContent = T("复制成品","Copy Output");
+  document.getElementById("count-hint").textContent = T(
+    "字数按字符计算，包含标点、空格和换行。",
+    "Character count includes punctuation, spaces, and line breaks."
+  );
+  document.getElementById("warns-title").textContent = T("检查提示","Lint & Checks");
+  document.getElementById("warns-hint").textContent = T(
+    "提示只用于提醒，不会改动你的文字。",
+    "Hints are advisory only and never alter your text."
+  );
+  if(!generated){
+    document.getElementById("output").textContent = T("尚未生成。填写左侧表单后点击“完成”。","Not generated yet. Fill in the form and click \"Generate\".");
+    document.getElementById("count").textContent = T("0 字","0 words · 0 chars");
+    document.getElementById("warns").innerHTML = '<li class="ok">'+esc(T("点击“完成”后在此显示检查结果。","Click \"Generate\" to run formatting checks."))+'</li>';
+  }
+  document.getElementById("glo-summary").textContent = T("游戏类型小百科","Game Genre Glossary");
+  document.getElementById("glo-badge").textContent = T("类型含义、易混淆项、典型作品","Definitions, distinctions, and representative titles");
+  document.getElementById("glo-search-label").textContent = T(
+    "搜索（可输入中文名、缩写或别称，如“RPG”“肉鸽”“恐怖”）",
+    "Search (English/Chinese name, abbreviation, or alias, e.g., \"RPG\", \"roguelite\", \"horror\")"
+  );
+  document.getElementById("rules-summary").textContent = T("书写规范速查","Quick Style Guide");
+  document.getElementById("dlg-ok").textContent = T("确定","OK");
+  document.getElementById("dlg-copy").textContent = T("复制","Copy");
+  document.getElementById("dlg-file-label").textContent = T("从文件导入：","Load from file: ");
+  document.getElementById("dlg-cancel").textContent = T("关闭","Close");
+
+  document.getElementById("dl-regions").innerHTML = REGIONS.map(function(r){ return '<option value="'+esc(isEn()?r[1]:r[0])+'">'; }).join("");
+  var seenRole = {};
+  document.getElementById("dl-roles").innerHTML = ROLES.map(function(r){
+    var v = isEn() ? r[1] : r[0];
+    if(seenRole[v]) return "";
+    seenRole[v] = true;
+    return '<option value="'+esc(v)+'">';
+  }).join("");
+}
+
+/* ================= Language Switching ================= */
+function walkDates(fn){
+  state.works.forEach(function(w){
+    (w.announces||[]).forEach(function(a){ if(a.d) fn(a.d); });
+    if(w.release) fn(w.release);
+    if(w.start) fn(w.start);
+    if(w.end) fn(w.end);
+  });
+}
+function setLang(nextLang){
+  if(nextLang !== "zh" && nextLang !== "en") return;
+  if(nextLang === lang) return;
+  var prevLang = lang;
+  lang = nextLang;
+  try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
+
+  if(activeExample === "twd"){
+    state = exampleTWD(lang);
+    generated = true;
+  } else if(activeExample === "sh"){
+    state = exampleSH(lang);
+    generated = true;
+  } else {
+    /* Preserve user data; only swap unmodified preset notes and blank default date modes */
+    (state.settings.notes||[]).forEach(function(n){
+      var key = n.preset || NOTE_TEXT_TO_PRESET[clean(n.text)];
+      if(key && PRESET_NOTES[key]){
+        n.preset = key;
+        var p = PRESET_NOTES[key];
+        if(clean(n.text) === p.zh || clean(n.text) === p.en){
+          n.text = p[lang];
+        }
+      }
+    });
+    walkDates(function(d){
+      var empty = !d.date && !d.time && !d.odate && !d.otime;
+      if(empty && (d.mode === "bj" || d.mode === "utc")){
+        d.mode = refMode();
+      } else if(d.mode && d.mode.indexOf("/") > 0 && d.odate && d.otime){
+        var r = convert(d.mode, d.odate, d.otime, refZone());
+        if(r){ d.date = r.date; d.time = r.time; }
+      }
+    });
+  }
+
+  save();
+  updateStaticUI();
+  renderGlossary(document.getElementById("glo-search").value);
+  renderRules();
+  render();
+  if(generated || state.works.some(function(w){ return clean(w.names.zh) || clean(w.names.en); })){
+    generated = true;
+    show();
+  }
+}
+
+/* ================= Interactions ================= */
+function getRef(path){ var ks=path.split("."), o=state; for(var i=0;i<ks.length-1;i++) o=o[ks[i]]; return [o, ks[ks.length-1]]; }
+function getVal(path){ var r=getRef(path); return r[0][r[1]]; }
+var form = document.getElementById("form");
+form.addEventListener("input", onChange);
+form.addEventListener("change", onChange);
+function setInput(path, v){ var el=form.querySelector('[data-bind="'+path+'"]'); if(el && el.value!==v) el.value=v; }
+function doConvert(base, fromOfficial){
+  var d = getVal(base); if(!d || d.mode.indexOf("/")<0) return;
+  var rz = refZone();
+  if(fromOfficial){
+    var r=convert(d.mode,d.odate,d.otime,rz);
+    if(r){ d.date=r.date; d.time=r.time; setInput(base+".date",r.date); setInput(base+".time",r.time); }
+  } else {
+    var r2=convert(rz,d.date,d.time,d.mode);
+    if(r2){ d.odate=r2.date; d.otime=r2.time; setInput(base+".odate",r2.date); setInput(base+".otime",r2.time); }
+  }
+  var info = form.querySelector('[data-offinfo="'+base+'"]'); if(info) info.textContent = offsetLabel(d.mode,d.odate,d.otime);
+}
+function onChange(e){
+  var t = e.target;
+  activeExample = null;
+  if(t.dataset.plat!=null){
+    var w=state.works[+t.dataset.plat], k=w.platforms.indexOf(t.value);
+    if(t.checked && k<0) w.platforms.push(t.value); if(!t.checked && k>=0) w.platforms.splice(k,1);
+  } else if(t.dataset.genre!=null){
+    var w2=state.works[+t.dataset.genre], k2=w2.genres.indexOf(t.value);
+    if(t.checked && k2<0) w2.genres.push(t.value); if(!t.checked && k2>=0) w2.genres.splice(k2,1);
+    save(); render(); refresh(); return;
+  } else if(t.dataset.bind){
+    var r = getRef(t.dataset.bind);
+    r[0][r[1]] = t.type==="checkbox" ? t.checked : t.value;
+    var m = /^(.*)\.(odate|otime|date|time)$/.exec(t.dataset.bind);
+    if(m){ var base=m[1], dd=getVal(base); if(dd && dd.mode && dd.mode.indexOf("/")>0) doConvert(base, m[2]==="odate"||m[2]==="otime"); }
+    if(/\.mode$/.test(t.dataset.bind) && e.type==="change"){
+      var baseMode = t.dataset.bind.replace(/\.mode$/,"");
+      var dobj=getVal(baseMode);
+      if(dobj && dobj.odate!==undefined && t.value.indexOf("/")>0){
+        if(dobj.date && dobj.time) doConvert(baseMode, false);
+        else if(dobj.odate && dobj.otime) doConvert(baseMode, true);
+      }
+    }
+    if(e.type==="change" && t.dataset.rerender){ save(); render(); refresh(); return; }
+    var zm = /^works\.(\d+)\.names\.(zh|en)$/.exec(t.dataset.bind);
+    if(zm){
+      var idx = +zm[1];
+      var sum=t.closest("details.card").querySelector("summary");
+      sum.firstChild.nodeValue = workHeadingText(state.works[idx], idx);
+    }
+  } else return;
+  save(); refresh(); updateEndCounts();
+}
+var ADD_TPL = {
+  extras:function(){return {lang:"",name:""};},
+  announces:function(path){ var w=getVal(path.replace(/\.announces$/,"")); return {type:"official",custom:"",event:"",eventOrig:"",d:D(suggestZone(w))}; },
+  addons:function(){return {type:"other",zh:"",orig:"",en:"",date:"",prec:"d"};},
+  devs:blankCompany, pubs:blankCompany, companies:blankCompany,
+  events:function(){return {type:"rename",date:"",prec:"m",name:"",text:""};},
+  creators:function(){return {role:"",zh:"",orig:"",en:""};},
+  cast:function(){return {zh:"",orig:"",en:"",role:""};},
+  custom:function(){return {label:"",value:""};},
+  seriesFields:function(){return {label:"dev",custom:"",text:"",companies:[blankCompany()]};},
+  notes:function(){return {on:true,text:""};},
+  endItems:function(){return {name:"",cond:"",content:"",n:"1"};},
+  endDetail:function(){return {text:""};}
+};
+function suggestZone(w){
+  var cs = (w.pubs||[]).concat(w.devs||[]);
+  for(var i=0;i<cs.length;i++){
+    var z=regionZone(clean(cs[i].region));
+    if(z) return z === "bj" ? (isEn() ? "Asia/Shanghai" : "bj") : z;
+  }
+  return refMode();
+}
+form.addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.add){
+    activeExample = null;
+    var r=getRef(b.dataset.add), arr=r[0][r[1]], k=r[1];
+    if(!Array.isArray(arr)){ r[0][r[1]]=arr=[]; }
+    arr.push(ADD_TPL[k](b.dataset.add)); save(); render(); refresh();
+  } else if(b.dataset.del){
+    e.preventDefault();
+    activeExample = null;
+    var r2=getRef(b.dataset.del); r2[0][r2[1]].splice(+b.dataset.i,1);
+    if(b.dataset.del==="works" && !state.works.length) state.works.push(blankWork());
+    save(); render(); refresh();
+  } else if(b.dataset.move!=null){
+    e.preventDefault();
+    activeExample = null;
+    var i=+b.dataset.move, j=i+(+b.dataset.dir); if(j<0||j>=state.works.length) return;
+    var tmp=state.works[i]; state.works[i]=state.works[j]; state.works[j]=tmp; save(); render(); refresh();
+  } else if(b.dataset.genend!=null){
+    activeExample = null;
+    var w=state.works[+b.dataset.genend], n=parseInt(w.endTotal,10);
+    if(!(n>0)){ toast(T("请先填写结局总数","Please enter the total number of endings first")); return; }
+    while(w.endItems.length<n) w.endItems.push(ADD_TPL.endItems());
+    save(); render(); refresh();
+  } else if(b.dataset.help){
+    var box=document.getElementById("help-"+b.dataset.w), it=GENRE_INDEX[b.dataset.help];
+    if(!box.hidden && box.dataset.cur===it.id){ box.hidden=true; return; }
+    box.innerHTML = glossaryEntryHTML(it); box.dataset.cur=it.id; box.hidden=false;
+  }
+});
+function updateEndCounts(){
+  state.works.forEach(function(w,i){
+    var el=form.querySelector('[data-endcount="'+i+'"]'); if(!el) return;
+    var n = Array.from(buildEnding(w)).length;
+    el.textContent = n ? T("结局部分占用 "+n+" 字。","Ending section length: "+n+" characters.") : "";
+  });
+}
+
+/* ================= Output ================= */
+function refresh(){ if(generated) show(); }
+function show(){
+  var text = build(), out=document.getElementById("output");
+  out.textContent = text || T("（暂无内容）","(No content yet)");
+  var c = check(text), lim=parseInt(state.settings.limit,10)||0, cnt=document.getElementById("count");
+  if(isEn()){
+    cnt.textContent = c.words+" word"+(c.words===1?"":"s")+" · "+c.len.toLocaleString("en-US")+" chars"+(lim?" / limit "+lim:"");
+  } else {
+    cnt.textContent = c.len+" 字"+(lim?" ／ 上限 "+lim:"");
+  }
+  cnt.className = "pill "+(lim && c.len>lim ? "bad" : "ok");
+  document.getElementById("warns").innerHTML = c.warns.map(function(w){ return '<li class="'+(w[0]==="warn"?"":w[0])+'">'+esc(w[1])+'</li>'; }).join("");
+}
+function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(function(){ t.classList.remove("show"); },1800); }
+function copyText(text, done){
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); var ok=false; try{ ok=document.execCommand("copy"); }catch(e){} document.body.removeChild(ta);
+    if(ok) done(true); else { selectOutput(); done(false); }
+  }
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ done(true); },fallback); return; } }catch(e){}
+  fallback();
+}
+function selectOutput(){ var r=document.createRange(); r.selectNodeContents(document.getElementById("output")); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function(b){
+  b.onclick = function(){ setLang(b.dataset.lang); };
+});
+document.getElementById("btn-done").onclick = function(){
+  generated=true; show(); toast(T("已生成","Generated"));
+  if(window.innerWidth<=980) document.getElementById("output").scrollIntoView({behavior:"smooth",block:"start"});
+};
+document.getElementById("btn-copy").onclick = function(){
+  generated=true; show();
+  copyText(build(), function(ok){
+    toast(ok ? T("已复制到剪贴板","Copied to clipboard") : T("浏览器不允许自动复制，已选中成品，请按 Ctrl+C 复制","Auto-copy blocked; output selected—press Ctrl+C"));
+  });
+};
+function addWork(){
+  activeExample = null;
+  state.works.push(blankWork()); save(); render(); refresh();
+  var d=form.querySelectorAll("details.card"); d[d.length-1].scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("btn-add").onclick = addWork;
+Array.prototype.forEach.call(document.querySelectorAll("[data-example]"), function(b){ b.onclick=function(){ openDialog("example-"+b.dataset.example); }; });
+document.getElementById("btn-clear").onclick = function(){ openDialog("confirm-clear"); };
+document.getElementById("btn-export").onclick = function(){ openDialog("export"); };
+document.getElementById("btn-import").onclick = function(){ openDialog("import"); };
+
+/* ================= Dialog ================= */
+var dlg=document.getElementById("dlg"), dlgMode="";
+function openDialog(mode){
+  dlgMode=mode;
+  var t=document.getElementById("dlg-title"), hnt=document.getElementById("dlg-hint"), txt=document.getElementById("dlg-text"), file=document.getElementById("dlg-file").parentNode, cp=document.getElementById("dlg-copy");
+  txt.style.display=""; file.style.display="none"; cp.style.display="none";
+  if(mode==="export"){
+    t.textContent=T("导出数据","Export Data");
+    hnt.textContent=T("以下是全部填写内容（JSON 格式）。复制后另存为 .json 文件，以后可以通过“导入数据”恢复，或换一台电脑继续填写。","Below is your complete draft in JSON format. Save it as a .json file to back up or continue editing on another device via Import.");
+    txt.value=JSON.stringify(state,null,2); cp.style.display="";
+  } else if(mode==="import"){
+    t.textContent=T("导入数据","Import Data");
+    hnt.textContent=T("粘贴之前导出的 JSON，或选择 .json 文件，然后点“确定”。导入会替换当前全部内容。","Paste previously exported JSON or choose a .json file, then click OK. Importing replaces your current draft.");
+    txt.value=""; file.style.display="";
+  } else if(mode==="confirm-clear"){
+    t.textContent=T("清空全部内容？","Clear all entries?");
+    hnt.textContent=T("将删除所有已填写的作品和设置，无法撤销。如需保留，请先导出数据。","This removes all works and settings and cannot be undone. Export your draft first if you want to keep it.");
+    txt.style.display="none";
+  } else {
+    t.textContent=T("载入示例？","Load example?");
+    hnt.textContent=T("将用示例数据替换当前内容，方便查看各字段的填法。如需保留现有内容，请先导出数据。","This replaces your current draft with a sample dataset. Export your draft first if you want to keep it.");
+    txt.style.display="none";
+  }
+  dlg.classList.add("open"); document.getElementById("dlg-ok").focus();
+}
+function closeDialog(){ dlg.classList.remove("open"); }
+document.getElementById("dlg-cancel").onclick = closeDialog;
+dlg.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDialog(); });
+document.getElementById("dlg-copy").onclick = function(){
+  copyText(document.getElementById("dlg-text").value, function(ok){
+    if(!ok){ var x=document.getElementById("dlg-text"); x.focus(); x.select(); }
+    toast(ok ? T("已复制","Copied") : T("请按 Ctrl+C 复制","Press Ctrl+C to copy"));
+  });
+};
+document.getElementById("dlg-file").onchange = function(e){ var f=e.target.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ document.getElementById("dlg-text").value=r.result; }; r.readAsText(f); };
+document.getElementById("dlg-ok").onclick = function(){
+  if(dlgMode==="import"){
+    try{ state = normalize(JSON.parse(document.getElementById("dlg-text").value)); activeExample=null; }
+    catch(e){ document.getElementById("dlg-hint").textContent=T("无法读取：内容不是有效的 JSON。请检查是否完整复制了导出的内容。","Could not parse JSON. Make sure you copied the full exported content."); return; }
+    toast(T("已导入","Imported"));
+  } else if(dlgMode==="confirm-clear"){ state=defaultState(lang); activeExample=null; generated=false; toast(T("已清空","Cleared")); }
+  else if(dlgMode==="example-twd"){ state=exampleTWD(lang); activeExample="twd"; generated=true; toast(T("已载入示例","Example loaded")); }
+  else if(dlgMode==="example-sh"){ state=exampleSH(lang); activeExample="sh"; generated=true; toast(T("已载入示例","Example loaded")); }
+  save(); render(); updateStaticUI(); refresh(); closeDialog();
+};
+
+/* ================= Glossary & Style Guide ================= */
+function exText(x){
+  if(isEn()){
+    var en = x[3] || x[1];
+    var orig = x[1] && x[1] !== en ? x[1] : "";
+    var s = en + (x[2] ? " series" : "");
+    return orig ? s + " (" + orig + ")" : s;
+  }
+  var zh=x[0], o=x[1];
+  var main = zh ? "《"+zh+"》"+(x[2]?"系列":"") : o;
+  return zh && o ? main+"（"+o+"）" : main;
+}
+function glossaryEntryHTML(it){
+  var name = isEn() ? it.enName : it.name;
+  var extra=[it.abbr,it.full].filter(function(x){return x && x!==name;});
+  var title = esc(name)+(extra.length ? (isEn()?" ("+esc(extra.join(", "))+")":"（"+esc(extra.join("，"))+"）") : "");
+  var h = '<b>'+title+'</b>';
+  h += '<p><span class="lab">'+T("含义：","Definition: ")+'</span>'+esc(isEn()?it.enMean:it.mean)+'</p>';
+  var conf = isEn() ? it.enConf : it.conf;
+  if(conf) h += '<p><span class="lab">'+T("易混淆：","Often confused with: ")+'</span>'+esc(conf)+'</p>';
+  if(it.alias && it.alias.length){
+    var alStr = it.alias.map(function(ak){
+      var def = ALIAS_DEFS[ak];
+      if(!def) return ak;
+      return (isEn()?def.en:def.zh) + (def.formal?"":T("（非正式）"," (informal)"));
+    }).join(isEn()?", ":"、");
+    h += '<p><span class="lab">'+T("别称：","Aliases: ")+'</span>'+esc(alStr)+'</p>';
+  }
+  h += '<p><span class="lab">'+T("典型作品：","Notable titles: ")+'</span>'+it.ex.map(function(x){ return esc(exText(x)); }).join(isEn()?", ":"、")+'</p>';
+  return h;
+}
+function renderGlossary(q){
+  q = (q||"").trim().toLowerCase();
+  var h = "";
+  GLOSSARY.forEach(function(g){
+    var items = g.items.filter(function(it){
+      if(!q) return true;
+      var alHay = (it.alias||[]).map(function(ak){ var d=ALIAS_DEFS[ak]; return d ? d.zh+" "+d.en : ak; }).join(" ");
+      var hay = [it.name,it.enName,it.abbr,it.full,it.mean,it.enMean,alHay].join(" ").toLowerCase();
+      return hay.indexOf(q)>=0;
+    });
+    if(!items.length) return;
+    h += '<p class="glogrp">'+esc(isEn()?g.g:g.gz)+'</p>';
+    items.forEach(function(it){ h += '<div class="glo-entry" id="glo-'+it.id+'">'+glossaryEntryHTML(it)+'</div>'; });
+  });
+  var terms = TERMS.filter(function(t){ return !q || (t[0]+" "+t[1]+" "+t[2]+" "+t[3]).toLowerCase().indexOf(q)>=0; });
+  if(terms.length){
+    h += '<p class="glogrp">'+T("常用术语","Common Terms")+'</p>';
+    terms.forEach(function(t){
+      var head = isEn() ? esc(t[1])+" ("+esc(t[0])+")" : esc(t[0])+"（"+esc(t[1])+"）";
+      h += '<div class="glo-entry"><b>'+head+'</b><p>'+esc(isEn()?t[3]:t[2])+'</p></div>';
+    });
+  }
+  if(!h) h = '<p class="hint">'+T("没有找到相关条目。可以换个说法，例如输入缩写或中文名。","No matching entries found. Try another keyword, abbreviation, or English/Chinese name.")+'</p>';
+  h += '<p class="hint" style="margin-top:12px">'+T(
+    "类型划分没有统一标准，以官方介绍和主流资料为准。典型作品用于帮助检索；系列名后的“系列”表示整个系列都属于该类型的代表。",
+    "Genre boundaries are not strictly standardized; defer to official descriptions and major databases. Example titles are provided for quick reference."
+  )+'</p>';
+  document.getElementById("glossary").innerHTML = h;
+}
+document.getElementById("glo-search").addEventListener("input", function(e){ renderGlossary(e.target.value); });
+
+function renderRules(){
+  var el = document.getElementById("rules");
+  if(isEn()){
+    el.innerHTML = [
+      '<h3>Date Formats (examples: November 15, 2026 &amp; August 5, 2026)</h3>',
+      '<div class="tablewrap"><table><thead><tr><th>Language</th><th>Formal Written Form</th><th>Numeric Form</th><th>Zero-Padding</th></tr></thead><tbody>',
+      '<tr><td>US English</td><td>Sunday, November 15, 2026<br>Wednesday, August 5, 2026</td><td>11/15/2026<br>8/5/2026</td><td>Month spelled out; day unpadded in prose and usually unpadded in numeric form</td></tr>',
+      '<tr><td>Simplified Chinese</td><td>2026年11月15日（星期日）<br>2026年8月5日（星期三）</td><td>2026-11-15<br>2026-08-05</td><td>Unpadded in prose; zero-padded in ISO 8601 / GB/T 7408 numeric form</td></tr>',
+      '<tr><td>Japanese</td><td>2026年11月15日（日）<br>2026年8月5日（水）</td><td>2026/11/15<br>2026/8/5</td><td>Unpadded in horizontal prose; era names (e.g. 令和8年) used in official docs</td></tr>',
+      '</tbody></table></div>',
+      '<h3>Time &amp; Time Zones</h3><ol>',
+      '<li>Time-zone conversion requires a specific time of day; date differences across time zones cannot be resolved from a date alone.</li>',
+      '<li>North America, Europe, and Australia observe Daylight Saving Time (DST). The tool detects DST automatically by date.</li>',
+      '<li>Example output: "Tuesday, June 2, 2026, 2:00 PM PDT (9:00 PM UTC)".</li>',
+      '<li>Release dates are typically regional calendar dates and do not need conversion unless a simultaneous global unlock time is announced.</li>',
+      '</ol>',
+      '<h3>Punctuation &amp; Typography</h3><ol>',
+      '<li>Prefer an en dash "–" (or "to") for date ranges, keeping style consistent throughout an entry.</li>',
+      '<li>Use ASCII punctuation and parentheses in English body text; reserve full-width punctuation for original CJK titles inside parentheses when needed.</li>',
+      '<li>Use 12-hour clock with AM/PM and explicit DST-aware time-zone abbreviations (e.g., PDT, EST, JST, UTC).</li>',
+      '</ol>',
+      '<h3>Names &amp; Credits</h3><ol>',
+      '<li>Copy official spellings for titles, companies, and people verbatim, including capitalization, spacing, and punctuation.</li>',
+      '<li>Include the original-language title in parentheses when it differs from the official English title; identical titles are automatically deduplicated.</li>',
+      '<li>List the actual publishing legal entity rather than parent holding companies. Format company locations as "City, Region".</li>',
+      '</ol>',
+      '<h3>Synopsis &amp; Endings</h3><ol>',
+      '<li>Spell out acronyms on first mention, e.g., "portable CRT television (CRTV)".</li>',
+      '<li>Double-check claims such as "first", "only", or "earliest" against counterexamples; qualify where needed.</li>',
+      '<li>Keep the synopsis focused on events shared by all routes; put choice-dependent outcomes in the ending section.</li>',
+      '</ol>'
+    ].join("");
+    return;
+  }
+  el.innerHTML = [
+    '<h3>日期写法（以2026年11月15日、2026年8月5日为例）</h3>',
+    '<div class="tablewrap"><table><thead><tr><th>语言</th><th>正式文字写法</th><th>纯数字写法</th><th>月、日是否补零</th></tr></thead><tbody>',
+    '<tr><td>简体中文（中国大陆）</td><td>2026年11月15日（星期日）<br>2026年8月5日（星期三）</td><td>2026-11-15<br>2026-08-05</td><td>文字写法不补零；纯数字写法补零（GB/T 7408，等同ISO 8601）</td></tr>',
+    '<tr><td>美国英语</td><td>Sunday, November 15, 2026<br>Wednesday, August 5, 2026</td><td>11/15/2026<br>8/5/2026</td><td>正式文本写出月份名，日期不补零；数字写法通常也不补零</td></tr>',
+    '<tr><td>日语（日本）</td><td>2026年11月15日（日）<br>2026年8月5日（水）</td><td>2026/11/15<br>2026/8/5</td><td>横排文字写法不补零；公文也可用和历“令和8年”</td></tr>',
+    '</tbody></table></div>',
+    '<h3>时间与时区</h3><ol>',
+    '<li>换算需要具体时刻：时差可能让日期本身变化，只有日期无法换算。</li>',
+    '<li>美国、加拿大、欧洲、澳大利亚实行夏令时，同一城市冬夏两季与北京时间的时差相差1小时，工具会按日期自动判断。</li>',
+    '<li>成品写法：“美国太平洋时间2026年6月2日（星期二）14时，即北京时间2026年6月3日（星期三）5时”。</li>',
+    '<li>发售日一般为各地区当地日期，不换算；只有官方宣布全球同一时刻解锁时才换算。</li>',
+    '</ol>',
+    '<h3>标点</h3><ol>',
+    '<li>日期起止优先用一字线“—”，也可用浪纹线“～”，同一份资料内统一（GB/T 15834—2011）。</li>',
+    '<li>外国人名的名与姓之间用间隔号“·”；日本、中国人名直接写汉字，不加间隔号。</li>',
+    '<li>作品名用书名号《》，嵌套用〈〉；引号用“ ”，嵌套用‘ ’；括号用全角“（ ）”。</li>',
+    '<li>星期写“星期日”，不写“星期天”；年代写“20世纪60年代”。</li>',
+    '</ol>',
+    '<h3>名称</h3><ol>',
+    '<li>作品名、公司名、人名一律照官方写法复制，包括大小写、空格和标点。</li>',
+    '<li>简体中文名必填；原始名称指作品首发时官方使用的名称，不按公司国籍判断；英文名作为通用补充。三者相同的部分只输出一次。</li>',
+    '<li>没有官方简体中文名时，填常见译名，并在“说明”里注明；不要用台湾、香港译名代替。</li>',
+    '<li>公司名写实际开发或发行的法人；“国家或地区”中香港、台湾写作“中国香港”“中国台湾”。</li>',
+    '</ol>',
+    '<h3>正文（剧情简介）</h3><ol>',
+    '<li>正文中汉字与英文、数字之间不加空格；作品名照官方写法。</li>',
+    '<li>人名第一次出现写“中文名（原名）”，之后固定用同一个中文称呼。</li>',
+    '<li>写“首部”“首次”“唯一”之前先找反例，必要时加限定。</li>',
+    '<li>只写各结局共有的情节；会随选择变化的内容写进结局说明。</li>',
+    '</ol>'
+  ].join("");
+}
+
+/* ================= Init ================= */
+updateStaticUI();
+renderGlossary("");
+renderRules();
+render();
+if(state.works.some(function(w){ return clean(w.names.zh) || clean(w.names.en); })){
+  generated=true; show();
+}
+})();
+</script>
+</body>
+</html>
