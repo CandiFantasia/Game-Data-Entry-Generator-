@@ -45,7 +45,7 @@ Two sample datasets are bundled to demonstrate single/episodic releases, time-zo
 | `LICENSE` | MIT License |
 | `.gitignore` | OS and editor ignore rules |
 
-## Thanks To
+## Assistant
 
 The .html file was conceived and designed by Fantasia Skadi Candy, created by Claude Opus 5.5, and organized and uploaded to GitHub by Gemini 4 Neon.
 
