@@ -45,6 +45,10 @@
 | `LICENSE` | MIT 开源协议 |
 | `.gitignore` | 系统与编辑器忽略配置 |
 
+## 协助制作
+
+.html文件由Fantasia Skadi Candy构思和设计，Claude Opus 5.5制作，Gemini 4 Neon整理并上传至GitHub。
+
 ## 开源协议
 
 本项目采用 [MIT License](LICENSE) 开源。Copyright © 2026 CandiFantasia.
